@@ -30,7 +30,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - **Güvenli stok hareketleri:** oluşturma, güncelleme ve silme sırasında önceki hareketlerin etkisi geri alınır; işlemler veritabanı transaction'ları içinde yürütülür.
 - **API özellikleri:** arama, filtreleme, sıralama ve sayfalama.
 - **JWT kimlik doğrulama:** access/refresh token alma ve yenileme endpoint'leri.
-- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.\n- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.\n- **Web yönetim paneli:** JWT girişli, mobil uyumlu dashboard; stok uyarıları, satış grafiği, ürün arama ve CSV indirme.
+- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.\n- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.\n- **Web yönetim paneli:** JWT girişli, mobil uyumlu dashboard; ürün oluşturma, düzenleme ve silme; alış/satış kaydı; stok uyarıları, satış grafiği ve CSV indirme.
 - **Yönetim ve kalite:** Django Admin, migration dosyaları, otomatik testler ve GitHub Actions.
 
 ## Teknoloji yığını
