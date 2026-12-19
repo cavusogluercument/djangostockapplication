@@ -284,7 +284,7 @@
     const saleIds=Array.from($("invoiceSales").selectedOptions).map(option=>Number(option.value));
     if(!saleIds.length){formMessage("invoiceFormMessage","En az bir satış seçin.",true);return;}
     button.disabled=true;
-    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer:$("invoiceCustomerSelect").value?Number($("invoiceCustomerSelect").value):null,customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions()]);}
+    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer:$("invoiceCustomerSelect").value?Number($("invoiceCustomerSelect").value):null,customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions(),loadCustomers()]);}
     catch(error){formMessage("invoiceFormMessage",error.message,true);}
     finally{button.disabled=false;}
   });
