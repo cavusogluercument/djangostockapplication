@@ -4,14 +4,14 @@
 
 Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışları ve satış hareketlerini yöneten REST API projesi.
 
-**Proje durumu:** Temel API, veritabanı migration'ları, otomatik testler ve GitHub Actions CI yapılandırılmıştır.
+**Proje durumu:** REST API, stok hareketleri, JWT kimlik doğrulama, dashboard özeti, CSV stok raporu, Docker/PostgreSQL yapılandırması, otomatik testler ve GitHub Actions CI mevcuttur.
 
 ## İçindekiler
 - [Özellikler](#özellikler)
 - [Teknoloji yığını](#teknoloji-yığını)
 - [Kurulum](#kurulum)
 - [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
-- [Dashboard özeti](#dashboard-özeti)
+- [Dashboard özeti](#dashboard-özeti)\n- [CSV stok raporu](#csv-stok-raporu)
 - [API kaynakları](#api-kaynakları)
 - [Örnek istekler](#örnek-istekler)
 - [Stok iş kuralları](#stok-iş-kuralları)
@@ -150,7 +150,7 @@ Access token süresi dolduğunda \`POST /api/token/refresh/\` adresine \`{"refre
 
 Sayılar örnek amaçlıdır; gerçek yanıt veritabanındaki kayıtlara göre oluşturulur.
 
-## API kaynakları
+## CSV stok raporu\n\n`GET /api/reports/stock.csv/` endpoint'i kimliği doğrulanmış kullanıcılara güncel stok listesini Excel ile uyumlu UTF-8 BOM kodlamalı CSV dosyası olarak indirir. Dosya ürün adı, kategori, marka ve stok miktarını içerir.\n\nJWT ile çağırma örneği:\n\n```http\nGET /api/reports/stock.csv/\nAuthorization: Bearer <access-token>\n```\n\n## API kaynakları
 
 Tüm kaynaklar için listeleme, detay görüntüleme, oluşturma, güncelleme ve silme uç noktaları router tarafından sağlanır. Yazma işlemleri için giriş yapılmış olmalıdır.
 
