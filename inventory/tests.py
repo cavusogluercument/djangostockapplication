@@ -20,6 +20,23 @@ class InventoryTests(TestCase):
   regular_user=get_user_model().objects.create_user(username="reader",password="Strong-test-pass-123")
   self.client.force_authenticate(regular_user)
   self.assertEqual(self.client.post("/api/categories/",{"name":"Nope"}).status_code,403)
+ def test_inventory_roles_limit_write_permissions(self):
+  warehouse=get_user_model().objects.create_user(username="warehouse",password="Strong-test-pass-123")
+  warehouse.groups.add(Group.objects.create(name="WarehouseStaff"))
+  self.client.force_authenticate(warehouse)
+  product_response=self.client.post("/api/products/",{"name":"Keyboard","category":self.cat.pk,"brand":self.brand.pk})
+  self.assertEqual(product_response.status_code,201,product_response.data)
+  self.assertEqual(self.client.post("/api/categories/",{"name":"Restricted"}).status_code,403)
+  self.assertEqual(self.client.post("/api/sales/",{"product":self.product.pk,"quantity":1,"price":"10.00"}).status_code,403)
+  sales_user=get_user_model().objects.create_user(username="sales",password="Strong-test-pass-123")
+  sales_user.groups.add(Group.objects.create(name="SalesStaff"))
+  self.product.stock=3
+  self.product.save()
+  self.client.force_authenticate(sales_user)
+  sale_response=self.client.post("/api/sales/",{"product":self.product.pk,"quantity":1,"price":"10.00"})
+  self.assertEqual(sale_response.status_code,201,sale_response.data)
+  self.assertEqual(self.client.post("/api/purchases/",{"firm":self.firm.pk,"product":self.product.pk,"quantity":1,"price":"5.00"}).status_code,403)
+
  def test_purchase_adds_stock_and_total(self):
   self.client.force_authenticate(self.user)
   r=self.client.post("/api/purchases/",{"firm":self.firm.pk,"product":self.product.pk,"quantity":5,"price":"12.50"})
