@@ -197,7 +197,7 @@ class CustomerSerializer(serializers.ModelSerializer):
         total_invoiced = sum((invoice.total_amount for invoice in obj.invoices.filter(status=Invoice.Status.ISSUED)), Decimal("0.00"))
         total_paid = Payment.objects.filter(invoice__customer=obj, invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         total_returned = SalesReturn.objects.filter(invoice_line__invoice__customer=obj, invoice_line__invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("return_total"))["total"] or Decimal("0.00")
-        return max(Decimal("0.00"), total_invoiced - total_paid - total_returned)
+        return total_invoiced - total_paid - total_returned
 
 
 class PaymentSerializer(serializers.ModelSerializer):
