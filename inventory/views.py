@@ -88,3 +88,20 @@ class DashboardSummaryView(APIView):
    "low_stock_count":low_stock.count(),
    "low_stock_products":[{"id":p.pk,"name":p.name,"stock":p.stock,"category":p.category.name,"brand":p.brand.name} for p in low_stock[:10]]
   })
+
+import csv
+from django.http import HttpResponse
+
+class StockCSVExportView(APIView):
+ permission_classes=[IsAuthenticated]
+
+ def get(self,request):
+  response=HttpResponse(content_type="text/csv; charset=utf-8")
+  response["Content-Disposition"]='attachment; filename="stock-report.csv"'
+  response.write("\\ufeff")
+  writer=csv.writer(response)
+  writer.writerow(["ID","Product","Category","Brand","Stock"])
+  products=Product.objects.select_related("category","brand").order_by("name")
+  for product in products:
+   writer.writerow([product.pk,product.name,product.category.name,product.brand.name,product.stock])
+  return response
