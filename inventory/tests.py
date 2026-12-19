@@ -1,11 +1,14 @@
 from decimal import Decimal
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.test import TestCase
 from rest_framework.test import APIClient
 from .models import Brand,Category,Firm,Product,Purchase,Sale
 class InventoryTests(TestCase):
  def setUp(self):
   self.user=get_user_model().objects.create_user(username="tester",password="Strong-test-pass-123")
+  manager_group=Group.objects.create(name="InventoryManager")
+  self.user.groups.add(manager_group)
   self.cat=Category.objects.create(name="Electronics")
   self.brand=Brand.objects.create(name="Acme")
   self.firm=Firm.objects.create(name="Supplier")
@@ -14,6 +17,9 @@ class InventoryTests(TestCase):
  def test_public_read_only(self):
   self.assertEqual(self.client.get("/api/products/").status_code,200)
   self.assertEqual(self.client.post("/api/categories/",{"name":"Nope"}).status_code,401)
+  regular_user=get_user_model().objects.create_user(username="reader",password="Strong-test-pass-123")
+  self.client.force_authenticate(regular_user)
+  self.assertEqual(self.client.post("/api/categories/",{"name":"Nope"}).status_code,403)
  def test_purchase_adds_stock_and_total(self):
   self.client.force_authenticate(self.user)
   r=self.client.post("/api/purchases/",{"firm":self.firm.pk,"product":self.product.pk,"quantity":5,"price":"12.50"})
