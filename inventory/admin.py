@@ -24,3 +24,20 @@ class PurchaseAdmin(admin.ModelAdmin):
 class SaleAdmin(admin.ModelAdmin):
  list_display=["product","quantity","price_total","user","created"]
  readonly_fields=["price_total"]
+
+
+from .models import Invoice, InvoiceLine
+
+class InvoiceLineInline(admin.TabularInline):
+ model = InvoiceLine
+ extra = 0
+ can_delete = False
+ readonly_fields = ["sale", "product_name", "quantity", "unit_price", "line_total"]
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+ list_display = ["invoice_number", "customer_name", "status", "issued_at", "created_by"]
+ list_filter = ["status", "issued_at"]
+ search_fields = ["invoice_number", "customer_name", "tax_number"]
+ readonly_fields = ["invoice_number", "issued_at", "cancelled_at", "created_by"]
+ inlines = [InvoiceLineInline]
