@@ -59,7 +59,7 @@
       access=data.access; refresh=data.refresh;
       sessionStorage.setItem("stock_access",access); sessionStorage.setItem("stock_refresh",refresh);
       $("password").value="";
-      showDashboard(); await Promise.all([loadAll(),loadOptions(),loadActivity()]);
+      showDashboard(); await Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices()]);
     } catch(error) { $("loginError").textContent=error.message; }
     finally { button.disabled=false; button.innerHTML='Giriş Yap <span>→</span>'; }
   }
@@ -136,9 +136,9 @@
     return items;
   }
   async function loadOptions() {
-    const [categories,brands,firms,products]=await Promise.all([
+    const [categories,brands,firms,products,sales]=await Promise.all([
       fetchAllPages("/api/categories/"),fetchAllPages("/api/brands/"),
-      fetchAllPages("/api/firms/"),fetchAllPages("/api/products/")
+      fetchAllPages("/api/firms/"),fetchAllPages("/api/products/"),fetchAllPages("/api/sales/")
     ]);
     const fill=(id,items,label)=>{const select=$(id);select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=label;select.append(first);items.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);});};
     fill("newProductCategory",categories,"Kategori seçin");
@@ -146,6 +146,8 @@
     fill("purchaseFirm",firms,"Tedarikçi seçin");
     fill("purchaseProduct",products,"Ürün seçin");
     fill("saleProduct",products,"Ürün seçin");
+    const invoiceSales=$("invoiceSales");invoiceSales.replaceChildren();
+    sales.filter(item=>!item.is_invoiced).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=`#${item.id} · ${item.product_name} · ${number(item.quantity)} adet · ${money(item.price_total)}`;invoiceSales.append(option);});
   }
   function formMessage(id,message,isError=false) {
     const el=$(id);el.textContent=message;el.classList.toggle("is-error",isError);el.classList.toggle("is-success",!isError);
@@ -181,7 +183,45 @@
   }
 
 
-  async function loadActivity() {
+
+  async function loadInvoices() {
+    const response=await api("/api/invoices/");
+    const data=await response.json();
+    const list=$("invoiceList");list.replaceChildren();
+    const invoices=data.results||data;
+    if(!invoices.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="Henüz fatura oluşturulmadı.";list.append(empty);return;}
+    invoices.forEach(invoice=>{
+      const card=document.createElement("div");card.className="invoice-item";
+      const details=document.createElement("div");
+      const title=document.createElement("strong");title.textContent=invoice.invoice_number+" · "+invoice.customer_name;
+      const meta=document.createElement("small");meta.textContent=new Date(invoice.issued_at).toLocaleString("tr-TR")+" · "+invoice.lines.length+" kalem · "+money(invoice.total_amount);
+      const status=document.createElement("span");status.className="invoice-status "+(invoice.status==="cancelled"?"is-cancelled":"");status.textContent=invoice.status==="cancelled"?"İptal edildi":"Düzenlendi";
+      details.append(title,meta,status);card.append(details);
+      const actions=document.createElement("div");actions.className="invoice-actions";
+      const pdf=document.createElement("button");pdf.type="button";pdf.className="btn btn-light btn-small";pdf.textContent="PDF İndir";
+      pdf.addEventListener("click",()=>downloadInvoice(invoice.id,invoice.invoice_number));
+      actions.append(pdf);
+      if(invoice.status==="issued"){
+        const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-light btn-small";cancel.textContent="İptal Et";
+        cancel.addEventListener("click",()=>cancelInvoice(invoice.id));actions.append(cancel);
+      }
+      card.append(actions);list.append(card);
+    });
+  }
+  async function downloadInvoice(id,numberText) {
+    try {
+      const response=await api("/api/invoices/"+id+"/pdf/");
+      const blob=await response.blob();const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");link.href=url;link.download=numberText+".pdf";link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch(error) { $("pageError").textContent=error.message;$("pageError").classList.remove("hidden"); }
+  }
+  async function cancelInvoice(id) {
+    if(!window.confirm("Bu faturayı iptal etmek istiyor musunuz? Satış ve stok hareketi geri alınmaz."))return;
+    try { await api("/api/invoices/"+id+"/cancel/",{method:"POST"});await loadInvoices(); }
+    catch(error) { $("pageError").textContent=error.message;$("pageError").classList.remove("hidden"); }
+  }
+\n  async function loadActivity() {
     const [purchaseResponse,saleResponse]=await Promise.all([api("/api/purchases/"),api("/api/sales/")]);
     const [purchases,sales]=await Promise.all([purchaseResponse.json(),saleResponse.json()]);
     const render=(id,items,kind)=>{
@@ -214,6 +254,7 @@
     catch(error) { $("pageError").textContent=error.message; $("pageError").classList.remove("hidden"); }
   }
   $("loginForm").addEventListener("submit",login);
+  $("invoiceForm").addEventListener("submit",async event=>{\n    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");\n    const saleIds=Array.from($("invoiceSales").selectedOptions).map(option=>Number(option.value));\n    if(!saleIds.length){formMessage("invoiceFormMessage","En az bir satış seçin.",true);return;}\n    button.disabled=true;\n    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions()]);}\n    catch(error){formMessage("invoiceFormMessage",error.message,true);}\n    finally{button.disabled=false;}\n  });
   $("categoryForm").addEventListener("submit",event=>submitJsonForm(event,"/api/categories/",{name:$("categoryName").value.trim()},"categoryMessage","Kategori eklendi."));
   $("brandForm").addEventListener("submit",event=>submitJsonForm(event,"/api/brands/",{name:$("brandName").value.trim()},"brandMessage","Marka eklendi."));
   $("firmForm").addEventListener("submit",event=>submitJsonForm(event,"/api/firms/",{name:$("firmName").value.trim(),phone:$("firmPhone").value.trim()},"firmMessage","Tedarikçi eklendi."));
@@ -223,6 +264,7 @@
   $("logoutBtn").addEventListener("click",clearSession);
   $("refreshBtn").addEventListener("click",()=>Promise.all([loadAll(),loadActivity()]));
   $("activityRefresh").addEventListener("click",loadActivity);
+  $("invoiceRefresh").addEventListener("click",loadInvoices);
   $("applyDates").addEventListener("click",loadAnalytics);
   $("prevPage").addEventListener("click",()=>{if($("prevPage").dataset.url)loadProducts($("prevPage").dataset.url);});
   $("nextPage").addEventListener("click",()=>{if($("nextPage").dataset.url)loadProducts($("nextPage").dataset.url);});
