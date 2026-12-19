@@ -13,7 +13,7 @@ class InventoryTests(TestCase):
   self.client=APIClient()
  def test_public_read_only(self):
   self.assertEqual(self.client.get("/api/products/").status_code,200)
-  self.assertEqual(self.client.post("/api/categories/",{"name":"Nope"}).status_code,401)
+  self.assertEqual(self.client.post("/api/categories/",{"name":"Nope"}).status_code,403)
  def test_purchase_adds_stock_and_total(self):
   self.client.force_authenticate(self.user)
   r=self.client.post("/api/purchases/",{"firm":self.firm.pk,"product":self.product.pk,"quantity":5,"price":"12.50"})
