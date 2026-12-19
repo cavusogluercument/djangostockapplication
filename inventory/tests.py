@@ -36,3 +36,38 @@ class InventoryTests(TestCase):
   self.client.force_authenticate(self.user)
   self.assertEqual(self.client.delete(f"/api/sales/{sale.pk}/").status_code,204)
   self.product.refresh_from_db(); self.assertEqual(self.product.stock,4)
+
+ def test_purchase_update_recalculates_stock(self):
+  self.client.force_authenticate(self.user)
+  payload={"firm":self.firm.pk,"product":self.product.pk,"quantity":4,"price":"5.00"}
+  response=self.client.post("/api/purchases/",payload)
+  self.assertEqual(response.status_code,201,response.data)
+  response=self.client.patch(f"/api/purchases/{response.data['id']}/",{"quantity":7},format="json")
+  self.assertEqual(response.status_code,200,response.data)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,7)
+  self.assertEqual(Decimal(response.data["price_total"]),Decimal("35.00"))
+
+ def test_sale_update_recalculates_stock_and_rejects_oversell(self):
+  self.product.stock=10
+  self.product.save()
+  self.client.force_authenticate(self.user)
+  payload={"product":self.product.pk,"quantity":2,"price":"8.00"}
+  response=self.client.post("/api/sales/",payload)
+  self.assertEqual(response.status_code,201,response.data)
+  sale_id=response.data["id"]
+  response=self.client.patch(f"/api/sales/{sale_id}/",{"quantity":5},format="json")
+  self.assertEqual(response.status_code,200,response.data)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,5)
+  response=self.client.patch(f"/api/sales/{sale_id}/",{"quantity":6},format="json")
+  self.assertEqual(response.status_code,400)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,5)
+
+ def test_category_response_contains_product_details_and_counts(self):
+  response=self.client.get("/api/categories/")
+  self.assertEqual(response.status_code,200)
+  category=response.data["results"][0]
+  self.assertEqual(category["total_products"],1)
+  self.assertEqual(category["products"][0]["name"],"Widget")
