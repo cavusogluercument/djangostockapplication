@@ -123,3 +123,9 @@ class InventoryTests(TestCase):
   self.assertEqual(response.status_code,400)
   response=self.client.get("/api/reports/sales/analytics/?start_date=not-a-date")
   self.assertEqual(response.status_code,400)
+
+ def test_dashboard_page_renders_for_login(self):
+  response=self.client.get("/dashboard/")
+  self.assertEqual(response.status_code,200)
+  self.assertContains(response,"Yönetim Paneli")
+  self.assertContains(response,"dashboard.js")
