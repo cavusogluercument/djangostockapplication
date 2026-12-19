@@ -46,6 +46,7 @@ class StockSerializer(serializers.ModelSerializer):
   read_only_fields=["created","updated"]
 
 class PurchaseSerializer(StockSerializer):
+ firm_name=serializers.CharField(source="firm.name",read_only=True)
  class Meta(StockSerializer.Meta):
   model=Purchase
   fields=StockSerializer.Meta.fields+["firm"]
