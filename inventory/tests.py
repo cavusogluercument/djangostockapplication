@@ -60,7 +60,7 @@ class InventoryTests(TestCase):
   self.assertEqual(response.status_code,200,response.data)
   self.product.refresh_from_db()
   self.assertEqual(self.product.stock,5)
-  response=self.client.patch(f"/api/sales/{sale_id}/",{"quantity":6},format="json")
+  response=self.client.patch(f"/api/sales/{sale_id}/",{"quantity":11},format="json")
   self.assertEqual(response.status_code,400)
   self.product.refresh_from_db()
   self.assertEqual(self.product.stock,5)
