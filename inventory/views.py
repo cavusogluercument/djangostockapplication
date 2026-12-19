@@ -2,8 +2,8 @@ from django.db import transaction
 from rest_framework import viewsets
 from .permissions import InventoryRolePermission
 from rest_framework.exceptions import ValidationError
-from .models import Brand,Category,Firm,Product,Purchase,Sale
-from .serializers import BrandSerializer,CategorySerializer,CategoryProductsSerializer,FirmSerializer,ProductSerializer,PurchaseSerializer,SaleSerializer
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Invoice,InvoiceLine
+from .serializers import BrandSerializer,CategorySerializer,CategoryProductsSerializer,FirmSerializer,ProductSerializer,PurchaseSerializer,SaleSerializer,CustomerSerializer,PaymentSerializer,SalesReturnSerializer
 
 class CategoryViewSet(viewsets.ModelViewSet):
  queryset=Category.objects.all().prefetch_related("products")
@@ -170,7 +170,6 @@ from django.utils import timezone
 from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.viewsets import GenericViewSet
-from .models import Invoice, InvoiceLine
 from .serializers import InvoiceSerializer
 
 
@@ -262,3 +261,41 @@ class InvoicePDFView(APIView):
         response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="{invoice.invoice_number}.pdf"'
         return response
+
+
+class CustomerViewSet(viewsets.ModelViewSet):
+    queryset = Customer.objects.all()
+    serializer_class = CustomerSerializer
+    permission_classes = [InventoryRolePermission]
+    search_fields = ["name", "tax_number", "phone", "email"]
+    ordering_fields = ["name", "created"]
+
+    @action(detail=True, methods=["get"])
+    def statement(self, request, pk=None):
+        customer = self.get_object()
+        invoices = Invoice.objects.filter(customer=customer).prefetch_related("lines", "payments").order_by("-issued_at")
+        payments = Payment.objects.filter(invoice__customer=customer).select_related("invoice").order_by("-created")
+        returns = SalesReturn.objects.filter(invoice_line__invoice__customer=customer).select_related("invoice_line__invoice").order_by("-created")
+        return Response({
+            "customer": self.get_serializer(customer).data,
+            "invoices": InvoiceSerializer(invoices, many=True).data,
+            "payments": PaymentSerializer(payments, many=True).data,
+            "returns": SalesReturnSerializer(returns, many=True).data,
+            "balance": self.get_serializer(customer).data["balance"],
+        })
+
+
+class PaymentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, GenericViewSet):
+    queryset = Payment.objects.select_related("invoice", "received_by").all()
+    serializer_class = PaymentSerializer
+    permission_classes = [InventoryRolePermission]
+    filterset_fields = ["invoice", "method"]
+    ordering_fields = ["created", "amount"]
+
+
+class SalesReturnViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, GenericViewSet):
+    queryset = SalesReturn.objects.select_related("sale", "sale__product", "processed_by", "invoice_line").all()
+    serializer_class = SalesReturnSerializer
+    permission_classes = [InventoryRolePermission]
+    filterset_fields = ["sale"]
+    ordering_fields = ["created", "return_total"]
