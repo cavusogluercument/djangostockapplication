@@ -11,6 +11,7 @@ class Stamp(models.Model):
 
 class Category(Stamp):
  name=models.CharField(max_length=120,unique=True)
+ class Meta: ordering=["name"]
  def __str__(self): return self.name
  @property
  def total_products(self): return self.products.count()
