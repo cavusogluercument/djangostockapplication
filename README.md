@@ -11,7 +11,8 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - [Teknoloji yığını](#teknoloji-yığını)
 - [Kurulum](#kurulum)
 - [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
-- [Dashboard özeti](#dashboard-özeti)\n- [CSV stok raporu](#csv-stok-raporu)
+- [Dashboard özeti](#dashboard-özeti)
+- [CSV stok raporu](#csv-stok-raporu)
 - [API kaynakları](#api-kaynakları)
 - [Örnek istekler](#örnek-istekler)
 - [Stok iş kuralları](#stok-iş-kuralları)
@@ -108,30 +109,30 @@ Varsayılan API izin politikası `IsAuthenticatedOrReadOnly` şeklindedir.
 
 JWT, Session ve Basic Authentication etkin durumdadır. API istemcileri için önerilen yöntem JWT'dir. Token almak için:
 
-\`\`\`http
+```http
 POST /api/token/
 Content-Type: application/json
-\`\`\`
+```
 
-\`\`\`json
+```json
 {"username":"your-username","password":"your-password"}
-\`\`\`
+```
 
-Yanıttaki \`access\` token'ını isteklerde kullanın:
+Yanıttaki `access` token'ını isteklerde kullanın:
 
-\`\`\`http
+```http
 Authorization: Bearer <access-token>
-\`\`\`
+```
 
-Access token süresi dolduğunda \`POST /api/token/refresh/\` adresine \`{"refresh":"<refresh-token>"}\` göndererek yenileyin. Tarayıcıda DRF oturum açma sayfası da kullanılabilir. Basic Authentication yalnızca HTTPS üzerinden kullanılmalıdır.
+Access token süresi dolduğunda `POST /api/token/refresh/` adresine `{"refresh":"<refresh-token>"}` göndererek yenileyin. Tarayıcıda DRF oturum açma sayfası da kullanılabilir. Basic Authentication yalnızca HTTPS üzerinden kullanılmalıdır.
 
 ## Dashboard özeti
 
-\`GET /api/dashboard/summary/\` endpoint'i yalnızca kimliği doğrulanmış kullanıcılara açıktır. Toplam ürün ve stok miktarı, kategori/marka/firma sayıları, alış ve satış kayıt sayıları, parasal toplamlar ve stok eşiği 5 veya altında olan ürünlerin ilk 10 kaydını döndürür. Bu endpoint yönetim paneli grafiklerine veri sağlamak için tasarlanmıştır.
+`GET /api/dashboard/summary/` endpoint'i yalnızca kimliği doğrulanmış kullanıcılara açıktır. Toplam ürün ve stok miktarı, kategori/marka/firma sayıları, alış ve satış kayıt sayıları, parasal toplamlar ve stok eşiği 5 veya altında olan ürünlerin ilk 10 kaydını döndürür. Bu endpoint yönetim paneli grafiklerine veri sağlamak için tasarlanmıştır.
 
 Örnek yanıt alanları:
 
-\`\`\`json
+```json
 {
   "total_products": 42,
   "total_stock": 380,
@@ -146,11 +147,22 @@ Access token süresi dolduğunda \`POST /api/token/refresh/\` adresine \`{"refre
   "low_stock_count": 3,
   "low_stock_products": []
 }
-\`\`\`
+```
 
 Sayılar örnek amaçlıdır; gerçek yanıt veritabanındaki kayıtlara göre oluşturulur.
 
-## CSV stok raporu\n\n`GET /api/reports/stock.csv/` endpoint'i kimliği doğrulanmış kullanıcılara güncel stok listesini Excel ile uyumlu UTF-8 BOM kodlamalı CSV dosyası olarak indirir. Dosya ürün adı, kategori, marka ve stok miktarını içerir.\n\nJWT ile çağırma örneği:\n\n```http\nGET /api/reports/stock.csv/\nAuthorization: Bearer <access-token>\n```\n\n## API kaynakları
+## CSV stok raporu
+
+`GET /api/reports/stock.csv/` endpoint'i kimliği doğrulanmış kullanıcılara güncel stok listesini Excel ile uyumlu UTF-8 BOM kodlamalı CSV dosyası olarak indirir. Dosya ürün adı, kategori, marka ve stok miktarını içerir.
+
+JWT ile çağırma örneği:
+
+```http
+GET /api/reports/stock.csv/
+Authorization: Bearer <access-token>
+```
+
+## API kaynakları
 
 Tüm kaynaklar için listeleme, detay görüntüleme, oluşturma, güncelleme ve silme uç noktaları router tarafından sağlanır. Yazma işlemleri için giriş yapılmış olmalıdır.
 
@@ -307,13 +319,13 @@ djangostockapplication/
 Docker Desktop (Windows/macOS) veya Docker Engine + Compose eklentisi gerekir.
 
 1. Depoyu klonlayın ve proje dizinine girin.
-2. Ortam dosyasını oluşturun: Windows PowerShell'de \`Copy-Item .env.example .env\`, macOS/Linux'ta \`cp .env.example .env\`.
-3. \`.env\` içindeki \`SECRET_KEY\`, \`POSTGRES_PASSWORD\` ve \`ALLOWED_HOSTS\` değerlerini kendinize göre değiştirin.
+2. Ortam dosyasını oluşturun: Windows PowerShell'de `Copy-Item .env.example .env`, macOS/Linux'ta `cp .env.example .env`.
+3. `.env` içindeki `SECRET_KEY`, `POSTGRES_PASSWORD` ve `ALLOWED_HOSTS` değerlerini kendinize göre değiştirin.
 4. Servisleri başlatın:
 
-\`\`\`bash
+```bash
 docker compose up --build -d
-\`\`\`
+```
 
 İlk başlatmada web konteyneri migration'ları uygular ve Gunicorn ile uygulamayı başlatır. PostgreSQL healthcheck tamamlanmadan web servisi başlamaz.
 
@@ -323,18 +335,18 @@ docker compose up --build -d
 
 Yönetici hesabı oluşturmak için:
 
-\`\`\`bash
+```bash
 docker compose exec web python manage.py createsuperuser
-\`\`\`
+```
 
 Logları izlemek ve servisleri durdurmak için:
 
-\`\`\`bash
+```bash
 docker compose logs -f web
 docker compose down
-\`\`\`
+```
 
-Veritabanı ve medya dosyaları Docker named volume'larında saklanır. \`docker compose down -v\` komutu volume'ları ve içindeki kalıcı verileri de siler; dikkatli kullanın.
+Veritabanı ve medya dosyaları Docker named volume'larında saklanır. `docker compose down -v` komutu volume'ları ve içindeki kalıcı verileri de siler; dikkatli kullanın.
 
 ## Üretime hazırlık
 
