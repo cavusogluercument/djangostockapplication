@@ -11,6 +11,9 @@ class InventoryRolePermission(BasePermission):
         "purchase": {"InventoryManager", "WarehouseStaff"},
         "sale": {"InventoryManager", "SalesStaff"},
         "invoice": {"InventoryManager", "SalesStaff"},
+        "customer": {"InventoryManager", "SalesStaff"},
+        "payment": {"InventoryManager", "SalesStaff"},
+        "salesreturn": {"InventoryManager", "SalesStaff"},
     }
 
     def has_permission(self, request, view):
