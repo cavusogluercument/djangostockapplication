@@ -252,6 +252,7 @@ class SalesReturnSerializer(serializers.ModelSerializer):
         product.stock += quantity
         product.save(update_fields=["stock", "updated"])
         validated_data.pop("sale", None)
+        validated_data.pop("quantity", None)
         return SalesReturn.objects.create(
             sale=sale, invoice_line=invoice_line, product_name=sale.product.name,
             quantity=quantity, unit_price=unit_price, return_total=unit_price * quantity,
