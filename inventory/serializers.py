@@ -73,8 +73,11 @@ class PurchaseSerializer(StockSerializer):
   return obj
 
 class SaleSerializer(StockSerializer):
+ is_invoiced=serializers.SerializerMethodField()
+ def get_is_invoiced(self,obj): return InvoiceLine.objects.filter(sale=obj).exists()
  class Meta(StockSerializer.Meta):
   model=Sale
+  fields=StockSerializer.Meta.fields+["is_invoiced"]
  @transaction.atomic
  def create(self,data):
   from .models import Product
