@@ -44,7 +44,8 @@ class InventoryTests(TestCase):
   self.product.refresh_from_db()
   self.assertEqual(self.product.stock,5)
   self.assertEqual(Decimal(r.data["price_total"]),Decimal("62.50"))
-  self.assertEqual(r.data["firm_name"],"Supplier")\n  self.assertEqual(r.data["firm_name"],"Supplier")
+  self.assertEqual(r.data["firm_name"],"Supplier")
+  self.assertEqual(r.data["firm_name"],"Supplier")
  def test_sale_stock_and_oversell(self):
   self.product.stock=4; self.product.save()
   self.client.force_authenticate(self.user)
