@@ -204,6 +204,8 @@ class InvoicePDFView(APIView):
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib.units import mm
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
         try:
@@ -214,7 +216,15 @@ class InvoicePDFView(APIView):
         buffer = BytesIO()
         document = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm,
                                      topMargin=18*mm, bottomMargin=18*mm)
+        import os
+        import reportlab
+        from xml.sax.saxutils import escape
+        font_dir = os.path.join(os.path.dirname(reportlab.__file__), "fonts")
+        pdfmetrics.registerFont(TTFont("StockPilotVera", os.path.join(font_dir, "Vera.ttf")))
+        pdfmetrics.registerFont(TTFont("StockPilotVera-Bold", os.path.join(font_dir, "VeraBd.ttf")))
         styles = getSampleStyleSheet()
+        for style_name in ["Normal", "Title", "Heading2"]:
+            styles[style_name].fontName = "StockPilotVera-Bold" if style_name in ["Title", "Heading2"] else "StockPilotVera"
         styles.add(ParagraphStyle(name="RightSmall", parent=styles["Normal"], alignment=TA_RIGHT, fontSize=8))
         story = [
             Paragraph("STOCKPILOT", styles["Title"]),
@@ -224,24 +234,25 @@ class InvoicePDFView(APIView):
             Paragraph(f"<b>Tarih:</b> {invoice.issued_at.strftime('%d.%m.%Y %H:%M')}", styles["Normal"]),
             Paragraph(f"<b>Durum:</b> {invoice.get_status_display()}", styles["Normal"]),
             Spacer(1, 4*mm),
-            Paragraph(f"<b>Müşteri:</b> {invoice.customer_name}", styles["Normal"]),
-            Paragraph(f"<b>Vergi / T.C. No:</b> {invoice.tax_number or '-'}", styles["Normal"]),
-            Paragraph(f"<b>Adres:</b> {invoice.customer_address or '-'}", styles["Normal"]),
+            Paragraph(f"<b>Müşteri:</b> {escape(invoice.customer_name)}", styles["Normal"]),
+            Paragraph(f"<b>Vergi / T.C. No:</b> {escape(invoice.tax_number or '-')}", styles["Normal"]),
+            Paragraph(f"<b>Adres:</b> {escape(invoice.customer_address or '-')}", styles["Normal"]),
             Spacer(1, 7*mm)
         ]
         rows = [["Ürün", "Adet", "Birim Fiyat", "Tutar"]]
         for line in invoice.lines.all():
-            rows.append([line.product_name, str(line.quantity), f"{line.unit_price:.2f} TL", f"{line.line_total:.2f} TL"])
+            rows.append([Paragraph(escape(line.product_name), styles["Normal"]), str(line.quantity), f"{line.unit_price:.2f} TL", f"{line.line_total:.2f} TL"])
         rows.append(["", "", "GENEL TOPLAM", f"{invoice.total_amount:.2f} TL"])
         table = Table(rows, colWidths=[83*mm, 18*mm, 38*mm, 38*mm], repeatRows=1)
         table.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#24324a")),
             ("TEXTCOLOR", (0,0), (-1,0), colors.white),
-            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTNAME", (0,0), (-1,0), "StockPilotVera-Bold"),
             ("ALIGN", (1,1), (-1,-1), "RIGHT"),
             ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#d8dee8")),
             ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#eef2f7")),
-            ("FONTNAME", (2,-1), (-1,-1), "Helvetica-Bold"),
+            ("FONTNAME", (2,-1), (-1,-1), "StockPilotVera-Bold"),
+            ("FONTNAME", (0,1), (-1,-1), "StockPilotVera"),
             ("PADDING", (0,0), (-1,-1), 7),
         ]))
         story.append(table)
