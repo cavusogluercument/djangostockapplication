@@ -347,7 +347,7 @@
     catch(error){$("pageError").textContent=error.message;$("pageError").classList.remove("hidden");}
   });
   window.addEventListener("resize",()=>{if(!$("dashboardPanel").classList.contains("hidden"))loadAnalytics().catch(()=>{});});
-  if(access){showDashboard();Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices(),loadCustomers(),loadFinancialReport(),loadExpenses()]).catch(error=>{clearSession();$("loginError").textContent=error.message;});}
   $("expenseDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if(access){showDashboard();Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices(),loadCustomers(),loadFinancialReport(),loadExpenses()]).catch(error=>{clearSession();$("loginError").textContent=error.message;});}
   else showLogin();
 })();
