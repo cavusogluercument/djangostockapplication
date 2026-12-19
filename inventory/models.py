@@ -200,3 +200,13 @@ class Expense(Stamp):
 
     def __str__(self):
         return f"{self.title} · {self.amount}"
+
+
+class SupplierPayment(Stamp):
+    purchase = models.ForeignKey(Purchase, related_name="supplier_payments", on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    reference = models.CharField(max_length=120, blank=True)
+    paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="supplier_payments")
+
+    class Meta:
+        ordering = ["-created"]
