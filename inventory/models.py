@@ -59,6 +59,7 @@ class Sale(Stamp):
  quantity=models.PositiveIntegerField(validators=[MinValueValidator(1)])
  price=models.DecimalField(max_digits=12,decimal_places=2,validators=[MinValueValidator(Decimal("0.01"))])
  price_total=models.DecimalField(max_digits=14,decimal_places=2,editable=False)
+ unit_cost=models.DecimalField(max_digits=12,decimal_places=2,default=Decimal("0.00"),editable=False)
  note=models.CharField(max_length=500,blank=True)
  class Meta: ordering=["-created"]
  def save(self,*args,**kwargs):
@@ -164,3 +165,38 @@ class SalesReturn(Stamp):
 
     def __str__(self):
         return f"{self.product_name} · {self.quantity} adet"
+
+
+class Expense(Stamp):
+    class Category(models.TextChoices):
+        RENT = "rent", "Kira"
+        UTILITIES = "utilities", "Elektrik / Su / İnternet"
+        PAYROLL = "payroll", "Personel"
+        TRANSPORT = "transport", "Nakliye"
+        MARKETING = "marketing", "Pazarlama"
+        MAINTENANCE = "maintenance", "Bakım / Onarım"
+        TAX = "tax", "Vergi / Harç"
+        OFFICE = "office", "Ofis / Sarf"
+        OTHER = "other", "Diğer"
+
+    class PaymentMethod(models.TextChoices):
+        CASH = "cash", "Nakit"
+        BANK_TRANSFER = "bank_transfer", "Havale / EFT"
+        CARD = "card", "Kredi kartı"
+        OTHER = "other", "Diğer"
+
+    title = models.CharField(max_length=180)
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    expense_date = models.DateField()
+    vendor = models.CharField(max_length=180, blank=True)
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.CASH)
+    reference = models.CharField(max_length=120, blank=True)
+    note = models.CharField(max_length=500, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="recorded_expenses", on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-expense_date", "-created"]
+
+    def __str__(self):
+        return f"{self.title} · {self.amount}"
