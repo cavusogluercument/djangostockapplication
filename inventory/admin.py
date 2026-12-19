@@ -62,3 +62,13 @@ class SalesReturnAdmin(admin.ModelAdmin):
     list_display = ["product_name", "sale", "quantity", "return_total", "processed_by", "created"]
     search_fields = ["product_name", "sale__id", "reason"]
     readonly_fields = ["sale", "invoice_line", "product_name", "quantity", "unit_price", "return_total", "processed_by", "created", "updated"]
+
+
+from .models import Expense
+
+@admin.register(Expense)
+class ExpenseAdmin(admin.ModelAdmin):
+    list_display = ["title", "category", "amount", "expense_date", "payment_method", "recorded_by"]
+    list_filter = ["category", "payment_method", "expense_date"]
+    search_fields = ["title", "vendor", "reference"]
+    readonly_fields = ["recorded_by", "created", "updated"]
