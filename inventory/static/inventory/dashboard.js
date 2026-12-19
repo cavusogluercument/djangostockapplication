@@ -59,7 +59,7 @@
       access=data.access; refresh=data.refresh;
       sessionStorage.setItem("stock_access",access); sessionStorage.setItem("stock_refresh",refresh);
       $("password").value="";
-      showDashboard(); await Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices()]);
+      showDashboard(); await Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices(),loadCustomers(),loadFinancialReport(),loadExpenses()]);
     } catch(error) { $("loginError").textContent=error.message; }
     finally { button.disabled=false; button.innerHTML='Giriş Yap <span>→</span>'; }
   }
@@ -187,6 +187,23 @@
 
 
 
+  async function loadFinancialReport() {
+    const params=new URLSearchParams();
+    if($("startDate").value)params.set("start_date",$("startDate").value);
+    if($("endDate").value)params.set("end_date",$("endDate").value);
+    const response=await api("/api/reports/financial/?"+params.toString());
+    const data=await response.json();
+    const fields={reportGrossSales:data.gross_sales,reportReturns:data.sales_returns,reportNetRevenue:data.net_revenue,reportCogs:data.net_cost_of_goods_sold,reportGrossProfit:data.gross_profit,reportExpenses:data.operating_expenses,reportOperatingProfit:data.operating_profit,reportCollections:data.cash_collected,reportReceivable:data.accounts_receivable};
+    Object.entries(fields).forEach(([id,value])=>$(id).textContent=money(value));
+    const breakdown=$("expenseBreakdown");breakdown.replaceChildren();
+    if(!data.expenses_by_category.length){breakdown.textContent="Bu tarih aralığında gider kaydı yok.";breakdown.className="muted";}
+    else {breakdown.className="expense-breakdown-list";data.expenses_by_category.forEach(item=>{const row=document.createElement("div");row.className="expense-breakdown-row";const label=document.createElement("span");label.textContent=item.label;const amount=document.createElement("strong");amount.textContent=money(item.total);row.append(label,amount);breakdown.append(row);});}
+  }
+  async function loadExpenses() {
+    const response=await api("/api/expenses/");const data=await response.json();const expenses=data.results||data;const body=$("expenseRows");body.replaceChildren();
+    if(!expenses.length){const row=document.createElement("tr");const cell=document.createElement("td");cell.colSpan=6;cell.className="muted";cell.textContent="Henüz gider kaydı yok.";row.append(cell);body.append(row);return;}
+    expenses.slice(0,12).forEach(item=>{const row=document.createElement("tr");[item.title,item.category_label,item.vendor||"—",money(item.amount),new Date(item.expense_date+"T00:00:00").toLocaleDateString("tr-TR"),item.payment_method_label].forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.append(cell);});body.append(row);});
+  }
   async function loadInvoices() {
     const response=await api("/api/invoices/");
     const data=await response.json();
@@ -305,6 +322,12 @@
     catch(error){formMessage("returnFormMessage",error.message,true);}finally{button.disabled=false;}
   });
   $("customerRefresh").addEventListener("click",loadCustomers);
+  $("expenseForm").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");button.disabled=true;
+    try{await api("/api/expenses/",{method:"POST",body:JSON.stringify({title:$("expenseTitle").value.trim(),category:$("expenseCategory").value,amount:$("expenseAmount").value,expense_date:$("expenseDate").value,payment_method:$("expenseMethod").value,vendor:$("expenseVendor").value.trim(),reference:$("expenseReference").value.trim()})});form.reset();$("expenseDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);formMessage("expenseFormMessage","Gider kaydedildi.");await Promise.all([loadFinancialReport(),loadExpenses()]);}
+    catch(error){formMessage("expenseFormMessage",error.message,true);}finally{button.disabled=false;}
+  });
+  $("financialRefresh").addEventListener("click",()=>Promise.all([loadFinancialReport(),loadExpenses()]));
   $("categoryForm").addEventListener("submit",event=>submitJsonForm(event,"/api/categories/",{name:$("categoryName").value.trim()},"categoryMessage","Kategori eklendi."));
   $("brandForm").addEventListener("submit",event=>submitJsonForm(event,"/api/brands/",{name:$("brandName").value.trim()},"brandMessage","Marka eklendi."));
   $("firmForm").addEventListener("submit",event=>submitJsonForm(event,"/api/firms/",{name:$("firmName").value.trim(),phone:$("firmPhone").value.trim()},"firmMessage","Tedarikçi eklendi."));
@@ -312,10 +335,10 @@
   $("purchaseForm").addEventListener("submit",event=>submitJsonForm(event,"/api/purchases/",{product:Number($("purchaseProduct").value),firm:Number($("purchaseFirm").value),quantity:Number($("purchaseQuantity").value),price:$("purchasePrice").value},"purchaseFormMessage","Alış kaydedildi, stok güncellendi."));
   $("saleForm").addEventListener("submit",event=>submitJsonForm(event,"/api/sales/",{product:Number($("saleProduct").value),quantity:Number($("saleQuantity").value),price:$("salePrice").value},"saleFormMessage","Satış kaydedildi, stok güncellendi."));
   $("logoutBtn").addEventListener("click",clearSession);
-  $("refreshBtn").addEventListener("click",()=>Promise.all([loadAll(),loadActivity()]));
+  $("refreshBtn").addEventListener("click",()=>Promise.all([loadAll(),loadActivity(),loadFinancialReport(),loadExpenses()]));
   $("activityRefresh").addEventListener("click",loadActivity);
   $("invoiceRefresh").addEventListener("click",loadInvoices);
-  $("applyDates").addEventListener("click",loadAnalytics);
+  $("applyDates").addEventListener("click",()=>Promise.all([loadAnalytics(),loadFinancialReport()]));
   $("prevPage").addEventListener("click",()=>{if($("prevPage").dataset.url)loadProducts($("prevPage").dataset.url);});
   $("nextPage").addEventListener("click",()=>{if($("nextPage").dataset.url)loadProducts($("nextPage").dataset.url);});
   $("productSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadProducts("/api/products/?search="+encodeURIComponent($("productSearch").value)),300);});
@@ -324,6 +347,7 @@
     catch(error){$("pageError").textContent=error.message;$("pageError").classList.remove("hidden");}
   });
   window.addEventListener("resize",()=>{if(!$("dashboardPanel").classList.contains("hidden"))loadAnalytics().catch(()=>{});});
-  if(access){showDashboard();Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices(),loadCustomers()]).catch(error=>{clearSession();$("loginError").textContent=error.message;});}
+  if(access){showDashboard();Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices(),loadCustomers(),loadFinancialReport(),loadExpenses()]).catch(error=>{clearSession();$("loginError").textContent=error.message;});}
+  $("expenseDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   else showLogin();
 })();
