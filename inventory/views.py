@@ -40,6 +40,11 @@ class ProductViewSet(viewsets.ModelViewSet):
  ordering_fields=["name","stock","created"]
 
 class PurchaseViewSet(viewsets.ModelViewSet):
+ @transaction.atomic
+ def perform_update(self,serializer):
+  purchase=Purchase.objects.select_for_update().get(pk=serializer.instance.pk)
+  if purchase.supplier_payments.exists(): raise ValidationError("Ödeme kaydı bulunan alış değiştirilemez.")
+  serializer.save()
  queryset=Purchase.objects.select_related("user","firm","product","product__category","product__brand")
  permission_classes=[InventoryRolePermission]
  serializer_class=PurchaseSerializer
@@ -48,6 +53,8 @@ class PurchaseViewSet(viewsets.ModelViewSet):
  ordering_fields=["created","price_total","quantity"]
  @transaction.atomic
  def perform_destroy(self,obj):
+  obj=Purchase.objects.select_for_update().get(pk=obj.pk)
+  if obj.supplier_payments.exists(): raise ValidationError("Ödeme kaydı bulunan alış silinemez.")
   from .models import Product
   p=Product.objects.select_for_update().get(pk=obj.product_id)
   if p.stock<obj.quantity: raise ValidationError("Bu alış silinemez; stok miktarı artık yeterli değil.")
@@ -402,3 +409,48 @@ class FinancialReportView(APIView):
             "accounts_receivable": accounts_receivable,
             "expenses_by_category": expense_breakdown,
         })
+
+
+from .models import SupplierPayment
+from rest_framework import serializers
+from rest_framework.permissions import BasePermission
+from decimal import Decimal
+
+class SupplierFinancePermission(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user.is_authenticated and (user.is_staff or user.is_superuser or user.groups.filter(name="InventoryManager").exists()))
+
+
+class SupplierPaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SupplierPayment
+        fields = ["id", "purchase", "amount", "reference", "paid_by", "created"]
+        read_only_fields = ["paid_by", "created"]
+
+    @transaction.atomic
+    def create(self, validated_data):
+        purchase = Purchase.objects.select_for_update().get(pk=validated_data["purchase"].pk)
+        paid = purchase.supplier_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+        if validated_data["amount"] > purchase.price_total - paid:
+            raise serializers.ValidationError({"amount": "Ödeme kalan borcu aşamaz."})
+        return SupplierPayment.objects.create(paid_by=self.context["request"].user, **validated_data)
+
+
+class SupplierPaymentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, GenericViewSet):
+    queryset = SupplierPayment.objects.select_related("purchase", "paid_by")
+    serializer_class = SupplierPaymentSerializer
+    permission_classes = [SupplierFinancePermission]
+    filterset_fields = ["purchase", "purchase__firm"]
+
+
+class SupplierBalanceView(APIView):
+    permission_classes = [SupplierFinancePermission]
+
+    def get(self, request):
+        rows = []
+        for firm in Firm.objects.order_by("name"):
+            purchased = firm.purchases.aggregate(total=Sum("price_total"))["total"] or Decimal("0")
+            paid = SupplierPayment.objects.filter(purchase__firm=firm).aggregate(total=Sum("amount"))["total"] or Decimal("0")
+            rows.append({"firm": firm.pk, "name": firm.name, "purchased": purchased, "paid": paid, "balance": purchased-paid})
+        return Response(rows)
