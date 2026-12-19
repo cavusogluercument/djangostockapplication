@@ -93,6 +93,24 @@
             <div><h4>Son Satışlar</h4><div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>ADET</th><th>TOPLAM</th><th>TARİH</th><th>İŞLEM</th></tr></thead><tbody id="saleRows"><tr><td colspan="5" class="muted">Yükleniyor…</td></tr></tbody></table></div></div>
           </div>
         </article>
+        <section id="invoices" class="invoice-layout">
+          <article class="panel invoice-create-panel">
+            <div class="panel-heading"><div><h3>Yeni Fatura</h3><p>Faturalanmamış satışları seçerek belge oluşturun.</p></div></div>
+            <form id="invoiceForm" class="operation-form">
+              <label>Müşteri adı / unvanı<input id="invoiceCustomer" required maxlength="180" placeholder="Müşteri adı"></label>
+              <label>Vergi / T.C. kimlik numarası<input id="invoiceTaxNumber" maxlength="40" placeholder="İsteğe bağlı"></label>
+              <label>Adres<textarea id="invoiceAddress" rows="2" placeholder="Fatura adresi"></textarea></label>
+              <label>Satış kalemleri<select id="invoiceSales" multiple required size="6" aria-label="Faturaya eklenecek satışları seçin"></select></label>
+              <small class="muted">Birden fazla satış seçebilirsiniz. Her satış yalnızca bir kez faturalanabilir.</small>
+              <button class="btn btn-primary" type="submit">Fatura Oluştur</button>
+              <div id="invoiceFormMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+          <article class="panel invoice-list-panel">
+            <div class="panel-heading"><div><h3>Fatura Geçmişi</h3><p>Oluşturulan belgeler ve durumları.</p></div><button id="invoiceRefresh" class="btn btn-light btn-small">↻ Yenile</button></div>
+            <div id="invoiceList" class="invoice-list"><div class="muted">Faturalar yükleniyor…</div></div>
+          </article>
+        </section>
         <article id="products" class="panel products-panel">
           <div class="panel-heading"><div><h3>Ürün Envanteri</h3><p>Sonuçlar ürün API'sinden alınır.</p></div><div class="product-actions"><input id="productSearch" placeholder="Ürün ara…" aria-label="Ürün ara"><button id="exportBtn" class="btn btn-light">↓ CSV İndir</button></div></div>
           <div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>KATEGORİ</th><th>MARKA</th><th>STOK</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody id="productRows"><tr><td colspan="6" class="muted">Veriler yükleniyor…</td></tr></tbody></table></div>
