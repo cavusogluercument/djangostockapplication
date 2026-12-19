@@ -105,3 +105,42 @@ class StockCSVExportView(APIView):
   for product in products:
    writer.writerow([product.pk,product.name,product.category.name,product.brand.name,product.stock])
   return response
+
+
+from datetime import date
+from django.db.models import Count, Sum, Avg
+from django.db.models.functions import TruncDate
+from rest_framework.exceptions import ValidationError as DRFValidationError
+
+class SalesAnalyticsView(APIView):
+ permission_classes=[IsAuthenticated]
+
+ def get(self,request):
+  sales=Sale.objects.select_related("product","product__category","product__brand")
+  start_date=request.query_params.get("start_date")
+  end_date=request.query_params.get("end_date")
+  try:
+   if start_date:
+    date.fromisoformat(start_date)
+   if end_date:
+    date.fromisoformat(end_date)
+  except (TypeError,ValueError):
+   raise DRFValidationError({"date":"Tarihleri YYYY-MM-DD biçiminde gönderin."})
+  if start_date and end_date and start_date>end_date:
+   raise DRFValidationError({"date":"start_date, end_date değerinden sonra olamaz."})
+  if start_date:
+   sales=sales.filter(created__date__gte=start_date)
+  if end_date:
+   sales=sales.filter(created__date__lte=end_date)
+  daily=list(sales.annotate(day=TruncDate("created")).values("day").annotate(revenue=Sum("price_total"),units=Sum("quantity"),transactions=Count("id")).order_by("day"))
+  top_products=list(sales.values("product_id","product__name","product__brand__name").annotate(units_sold=Sum("quantity"),revenue=Sum("price_total"),transaction_count=Count("id")).order_by("-revenue","product__name")[:10])
+  summary=sales.aggregate(revenue=Sum("price_total"),units=Sum("quantity"),transactions=Count("id"),average_sale=Avg("price_total"))
+  return Response({
+   "filters":{"start_date":start_date,"end_date":end_date},
+   "total_revenue":summary["revenue"] or 0,
+   "units_sold":summary["units"] or 0,
+   "transaction_count":summary["transactions"] or 0,
+   "average_sale_total":summary["average_sale"] or 0,
+   "daily_sales":daily,
+   "top_products":top_products
+  })
