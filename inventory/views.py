@@ -144,3 +144,9 @@ class SalesAnalyticsView(APIView):
    "daily_sales":daily,
    "top_products":top_products
   })
+
+
+from django.views.generic import TemplateView
+
+class DashboardPageView(TemplateView):
+ template_name="inventory/dashboard.html"
