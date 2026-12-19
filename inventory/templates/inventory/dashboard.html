@@ -1,0 +1,67 @@
+{% load static %}
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StockPilot | Yönetim Paneli</title>
+  <link rel="stylesheet" href="{% static 'inventory/dashboard.css' %}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard/"><span class="brand-mark">S</span><span>StockPilot<small>INVENTORY SUITE</small></span></a>
+      <div class="nav-label">ÇALIŞMA ALANI</div>
+      <a class="nav-item active" href="#overview">▦ <span>Genel Bakış</span></a>
+      <a class="nav-item" href="#products">▤ <span>Ürünler</span></a>
+      <a class="nav-item" href="#sales">⌁ <span>Satış Analizi</span></a>
+      <div class="sidebar-bottom"><span class="status-dot"></span> API bağlantısı hazır</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">ENVANTER YÖNETİMİ</div><h1>Yönetim Paneli</h1></div>
+        <div class="top-actions"><span id="todayLabel" class="today"></span><button id="logoutBtn" class="btn btn-light hidden">Oturumu Kapat</button></div>
+      </header>
+      <section id="loginPanel" class="login-wrap">
+        <div class="login-card">
+          <div class="login-icon">↗</div><h2>Tekrar hoş geldiniz</h2>
+          <p>Envanter panelinize erişmek için hesabınızla giriş yapın.</p>
+          <form id="loginForm">
+            <label for="username">Kullanıcı adı</label><input id="username" autocomplete="username" required placeholder="Kullanıcı adınız">
+            <label for="password">Şifre</label><input id="password" type="password" autocomplete="current-password" required placeholder="Şifreniz">
+            <button class="btn btn-primary full" type="submit">Giriş Yap <span>→</span></button>
+            <div id="loginError" class="error" role="alert"></div>
+          </form>
+        </div>
+      </section>
+      <section id="dashboardPanel" class="hidden">
+        <div id="pageError" class="error-banner hidden"></div>
+        <div class="welcome-row"><div><h2>Genel Bakış</h2><p>İşletmenizin güncel performansı.</p></div><button id="refreshBtn" class="btn btn-light">↻ Yenile</button></div>
+        <div class="metrics-grid">
+          <article class="metric-card"><div class="metric-top"><span>Toplam Ürün</span><span class="metric-icon purple">▤</span></div><strong id="totalProducts">—</strong><small>Kayıtlı ürün çeşidi</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Toplam Stok</span><span class="metric-icon blue">▦</span></div><strong id="totalStock">—</strong><small>Depodaki toplam adet</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Satış Cirosu</span><span class="metric-icon green">₺</span></div><strong id="totalRevenue">—</strong><small>Seçilen tarih aralığı</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Satış İşlemi</span><span class="metric-icon orange">↗</span></div><strong id="saleCount">—</strong><small>Gerçekleşen işlem sayısı</small></article>
+        </div>
+        <div class="content-grid">
+          <article id="sales" class="panel chart-panel">
+            <div class="panel-heading"><div><h3>Satış Performansı</h3><p>Günlük ciro değişimi</p></div><div class="date-filters"><input type="date" id="startDate" aria-label="Başlangıç tarihi"><input type="date" id="endDate" aria-label="Bitiş tarihi"><button id="applyDates" class="btn btn-primary btn-small">Uygula</button></div></div>
+            <div class="chart-wrap"><canvas id="salesChart" aria-label="Günlük satış grafiği"></canvas><div id="chartEmpty" class="chart-empty hidden">Bu tarih aralığında satış kaydı bulunamadı.</div></div>
+          </article>
+          <article class="panel low-stock-panel">
+            <div class="panel-heading"><div><h3>Düşük Stok Uyarısı</h3><p>Stok seviyesi 5 ve altında</p></div><span id="lowStockCount" class="count-pill">0</span></div>
+            <div id="lowStockList" class="low-stock-list"><div class="muted">Veriler yükleniyor…</div></div>
+          </article>
+        </div>
+        <article id="products" class="panel products-panel">
+          <div class="panel-heading"><div><h3>Ürün Envanteri</h3><p>Sonuçlar ürün API'sinden alınır.</p></div><div class="product-actions"><input id="productSearch" placeholder="Ürün ara…" aria-label="Ürün ara"><button id="exportBtn" class="btn btn-light">↓ CSV İndir</button></div></div>
+          <div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>KATEGORİ</th><th>MARKA</th><th>STOK</th><th>DURUM</th></tr></thead><tbody id="productRows"><tr><td colspan="5" class="muted">Veriler yükleniyor…</td></tr></tbody></table></div>
+          <div class="table-footer"><span id="productCount">—</span><div><button id="prevPage" class="btn btn-light btn-small" disabled>Önceki</button><button id="nextPage" class="btn btn-light btn-small" disabled>Sonraki</button></div></div>
+        </article>
+      </section>
+      <footer>StockPilot <span>•</span> Django Inventory Management</footer>
+    </main>
+  </div>
+  <script src="{% static 'inventory/dashboard.js' %}" defer></script>
+</body>
+</html>
