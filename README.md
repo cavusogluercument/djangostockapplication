@@ -1,68 +1,308 @@
 # Django Stock Application
 
-Django REST Framework ile geliştirilmiş stok, alış ve satış yönetimi API'si.
+[![Django CI](https://github.com/cavusogluercument/djangostockapplication/actions/workflows/tests.yml/badge.svg)](https://github.com/cavusogluercument/djangostockapplication/actions/workflows/tests.yml)
+
+Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışları ve satış hareketlerini yöneten REST API projesi.
+
+**Proje durumu:** Temel API, veritabanı migration'ları, otomatik testler ve GitHub Actions CI yapılandırılmıştır.
+
+## İçindekiler
+- [Özellikler](#özellikler)
+- [Teknoloji yığını](#teknoloji-yığını)
+- [Kurulum](#kurulum)
+- [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
+- [API kaynakları](#api-kaynakları)
+- [Örnek istekler](#örnek-istekler)
+- [Stok iş kuralları](#stok-iş-kuralları)
+- [Testler](#testler)
+- [Üretime hazırlık](#üretime-hazırlık)
 
 ## Özellikler
-- Category, Brand, Firm, Product, Purchase ve Sale CRUD API'leri.
-- Anonim kullanıcılar yalnızca GET; oturum açmış kullanıcılar CRUD yapabilir.
-- Ürün stoğu API üzerinden doğrudan değiştirilemez. Alış stoğu artırır, satış azaltır.
-- Alış/satış oluşturma, güncelleme ve silme işlemleri stok hareketlerini geri alır.
-- Yetersiz stoklu satış engellenir; toplam tutar sunucu tarafında hesaplanır.
-- Kullanıcı otomatik atanır; alış/satış yanıtlarında kategori ve marka bilgisi bulunur.
-- Arama, filtreleme, sıralama, sayfalama, Django Admin ve otomatik testler.
+
+- **Kategori yönetimi:** kategori CRUD, ürün listesi, kategori başına ürün adedi ve toplam stok.
+- **Marka ve firma yönetimi:** görsel alanları, iletişim bilgileri ve arama.
+- **Ürün yönetimi:** kategori/marka ilişkileri; stok alanı API'de salt okunur.
+- **Alış yönetimi:** firma ve ürün bazında alış kaydı, otomatik toplam tutar ve stok artırımı.
+- **Satış yönetimi:** satış kaydı, stok kontrolü ve stok azaltımı.
+- **Güvenli stok hareketleri:** oluşturma, güncelleme ve silme sırasında önceki hareketlerin etkisi geri alınır; işlemler veritabanı transaction'ları içinde yürütülür.
+- **API özellikleri:** arama, filtreleme, sıralama ve sayfalama.
+- **Yönetim ve kalite:** Django Admin, migration dosyaları, otomatik testler ve GitHub Actions.
+
+## Teknoloji yığını
+
+| Teknoloji | Kullanım |
+|---|---|
+| Python | Uygulama dili |
+| Django 5.x | Web framework |
+| Django REST Framework | REST API |
+| django-filter | Alan bazlı filtreleme |
+| SQLite | Varsayılan yerel geliştirme veritabanı |
+| Pillow | Yüklenen görseller |
+| GitHub Actions | Sürekli entegrasyon ve test |
 
 ## Kurulum
-Python 3.10+ gerekir.
+
+**Gereksinimler:** Python 3.10 veya üzeri ve pip.
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/cavusogluercument/djangostockapplication.git
+cd djangostockapplication
+
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+PowerShell sanal ortam etkinleştirmesine izin vermiyorsa yalnızca mevcut terminal oturumu için şu komutu çalıştırabilirsiniz:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### macOS / Linux
+
+```bash
+git clone https://github.com/cavusogluercument/djangostockapplication.git
+cd djangostockapplication
+
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Uygulama adresleri:
+
+- API kökü: http://127.0.0.1:8000/api/
+- Django Admin: http://127.0.0.1:8000/admin/
+- DRF oturum açma: http://127.0.0.1:8000/api-auth/login/
+
+## Kimlik doğrulama ve yetkilendirme
+
+Varsayılan API izin politikası `IsAuthenticatedOrReadOnly` şeklindedir.
+
+| Kullanıcı | GET / HEAD / OPTIONS | POST / PUT / PATCH / DELETE |
+|---|---:|---:|
+| Giriş yapmamış | İzin verilir | Reddedilir |
+| Giriş yapmış | İzin verilir | İzin verilir |
+
+Session Authentication ve Basic Authentication etkin durumdadır. Tarayıcıda DRF giriş sayfası kullanılabilir. API istemcilerinde Basic Authentication kullanırken bağlantının HTTPS üzerinden kurulması gerekir.
+
+## API kaynakları
+
+Tüm kaynaklar için listeleme, detay görüntüleme, oluşturma, güncelleme ve silme uç noktaları router tarafından sağlanır. Yazma işlemleri için giriş yapılmış olmalıdır.
+
+| Kaynak | Endpoint | Arama parametresi | Filtre parametreleri |
+|---|---|---|---|
+| Kategoriler | `/api/categories/` | `search` (name) | `name` |
+| Markalar | `/api/brands/` | `search` (name) | `name` |
+| Firmalar | `/api/firms/` | `search` (name) | `name` |
+| Ürünler | `/api/products/` | `search` (name) | `category`, `brand` |
+| Alışlar | `/api/purchases/` | `search` (firm name) | `firm`, `product` |
+| Satışlar | `/api/sales/` | `search` (brand name) | `product`, `product__brand` |
+
+### Sık kullanılan sorgular
+
+```text
+GET /api/categories/?search=elektronik
+GET /api/products/?search=telefon
+GET /api/products/?category=2&brand=1
+GET /api/purchases/?search=toptanci
+GET /api/purchases/?firm=1&product=3
+GET /api/sales/?search=acme
+GET /api/sales/?product__brand=1&product=3
+```
+
+Liste endpoint'leri sayfalıdır. Varsayılan sayfa boyutu 20 kayıttır:
+
+```text
+GET /api/products/?page=2
+```
+
+Sıralama için ilgili kaynakta tanımlı alanlar `ordering` parametresiyle kullanılabilir:
+
+```text
+GET /api/products/?ordering=-created
+GET /api/products/?ordering=name
+```
+
+Kategori liste yanıtında kategoriye bağlı ürünler de yer alır. Kategori nesnesi ayrıca `total_products` ve `total_stock` alanlarını döndürür.
+
+## Örnek istekler
+
+Önce kategori ve marka oluşturup dönen ID değerleriyle ürün kaydı oluşturun.
+
+### Ürün oluşturma
+
+```http
+POST /api/products/
+Content-Type: application/json
+```
+
+```json
+{
+  "name": "Kablosuz Klavye",
+  "category": 1,
+  "brand": 1
+}
+```
+
+> `stock` alanı gönderilse bile API tarafından yazılmaz. Başlangıç stoğu alış hareketiyle oluşturulmalıdır.
+
+### Alış oluşturma
+
+```http
+POST /api/purchases/
+Content-Type: application/json
+```
+
+```json
+{
+  "firm": 1,
+  "product": 1,
+  "quantity": 10,
+  "price": "250.00",
+  "note": "İlk tedarik"
+}
+```
+
+Başarılı alış işlemi ürün stoğunu 10 artırır. `user`, `price_total`, ürün kategorisi ve markası sunucu tarafından belirlenir.
+
+### Satış oluşturma
+
+```http
+POST /api/sales/
+Content-Type: application/json
+```
+
+```json
+{
+  "product": 1,
+  "quantity": 2,
+  "price": "325.00",
+  "note": "Mağaza satışı"
+}
+```
+
+Başarılı satış stoğu 2 azaltır. Mevcut stok satış miktarından azsa API `400 Bad Request` yanıtı verir ve satış kaydı oluşturmaz.
+
+## Stok iş kuralları
+
+Stok miktarı, ürün tablosunda tutulan güncel değerdir. Bu değer doğrudan ürün CRUD endpoint'i üzerinden değiştirilemez.
+
+| İşlem | Stok etkisi |
+|---|---:|
+| Alış oluşturma | Alış miktarı kadar artar |
+| Alış miktarını/ürününü güncelleme | Eski alış etkisi geri alınır, yeni alış uygulanır |
+| Alış silme | Alış miktarı kadar azalır; negatif stok doğuracaksa silme reddedilir |
+| Satış oluşturma | Satış miktarı kadar azalır |
+| Satış miktarını/ürününü güncelleme | Eski satış etkisi geri alınır, yeni satış uygulanır |
+| Satış silme | Satılan miktar stoğa geri eklenir |
+
+`price_total = quantity × price` hesabı sunucu tarafında yapılır. İstemciden gelen `price_total` ve `user` değerleri esas alınmaz.
+
+Alış ve satış güncellemelerinde ilgili ürün satırları kilitlenerek işlem transaction içinde yürütülür. Bu yaklaşım eşzamanlı stok hareketlerinde tutarsızlık riskini azaltır.
+
+## Testler
+
+```bash
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+
+GitHub Actions, `main` dalına gönderilen her push ve pull request için bu kontrolleri otomatik çalıştırır. Sonuçlar [Actions sekmesinden](https://github.com/cavusogluercument/djangostockapplication/actions) izlenebilir.
+
+## Proje yapısı
+
+```text
+djangostockapplication/
+├── config/
+│   ├── settings.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+├── inventory/
+│   ├── migrations/
+│   ├── models.py
+│   ├── serializers.py
+│   ├── views.py
+│   ├── urls.py
+│   ├── admin.py
+│   └── tests.py
+├── .github/workflows/tests.yml
+├── .env.example
+├── .gitignore
+├── manage.py
+└── requirements.txt
+```
+
+## Üretime hazırlık
+
+Bu depo yerel geliştirme için SQLite ile gelir. Gerçek kullanım öncesinde:
+
+1. PostgreSQL gibi üretime uygun bir veritabanı yapılandırın.
+2. Güçlü bir `SECRET_KEY` değerini ortam değişkeni olarak sağlayın.
+3. `DEBUG=False` ayarlayın ve `ALLOWED_HOSTS` değerini sınırlandırın.
+4. HTTPS kullanın; güvenli cookie ve CSRF ayarlarını yapılandırın.
+5. Medya dosyaları için kalıcı ve erişim kontrollü depolama kullanın.
+6. Yedekleme, loglama, izleme ve erişim politikalarını yapılandırın.
+
+**Not:** Bu proje bir başlangıç envanter API'sidir. Üretime almadan önce hedef ortama yönelik güvenlik, yük ve eşzamanlılık testleri yapılmalıdır.
+
+---
+
+# English
+
+Django REST Framework API for inventory, supplier purchases and sales.
+
+## Features
+- CRUD endpoints for categories, brands, firms, products, purchases and sales.
+- Anonymous users have read-only access; authenticated users can write.
+- Product stock is read-only through the product API.
+- Purchases increase stock; sales decrease stock and cannot oversell.
+- Purchase and sale updates reverse the previous stock movement before applying the new one.
+- Deleting a sale restores stock. Deleting a purchase is rejected if it would make stock negative.
+- Totals and user attribution are handled server-side.
+- Search, filtering, ordering, pagination, Django Admin, database migrations and automated tests.
+- GitHub Actions CI runs Django checks, migration consistency checks and tests.
+
+## Quick start
 
 ```bash
 git clone https://github.com/cavusogluercument/djangostockapplication.git
 cd djangostockapplication
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
+On Windows, activate the environment with `.venv\\Scripts\\Activate.ps1`.
+
 API: http://127.0.0.1:8000/api/  
 Admin: http://127.0.0.1:8000/admin/
 
-## API uç noktaları
+Run checks and tests with:
 
-| Kaynak | Uç nokta | Arama | Filtre |
-|---|---|---|---|
-| Category | `/api/categories/` | `?search=phone` | `?name=Electronics` |
-| Brand | `/api/brands/` | `?search=Acme` | `?name=Acme` |
-| Firm | `/api/firms/` | `?search=Supplier` | `?name=Supplier` |
-| Product | `/api/products/` | `?search=Widget` | `?category=1&brand=1` |
-| Purchase | `/api/purchases/` | `?search=Supplier` | `?firm=1&product=1` |
-| Sale | `/api/sales/` | `?search=Acme` | `?product__brand=1&product=1` |
-
-Session ve Basic Authentication kullanılır. Tarayıcı oturumu için `/api-auth/login/` kullanılabilir.
-
-### Örnek alış isteği
-```json
-{"firm":1,"product":1,"quantity":10,"price":"25.50"}
-```
-### Örnek satış isteği
-```json
-{"product":1,"quantity":2,"price":"39.90"}
-```
-
-`price_total`, istemciden kabul edilmez; sunucu tarafından `quantity × price` olarak hesaplanır. Stok yetersizliğinde satış HTTP 400 döndürür.
-
-## Test ve kontroller
 ```bash
 python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
-
-## Üretim notu
-Geliştirme için SQLite varsayılandır. Üretimde PostgreSQL, güçlü ve gizli bir SECRET_KEY, DEBUG=False, doğru ALLOWED_HOSTS, HTTPS ve güvenli kimlik doğrulama yapılandırın. .env dosyasını Git'e eklemeyin.
-
----
-
-## English
-Django REST Framework inventory API featuring categories, brands, suppliers, products, purchases and sales. Anonymous users have read-only access; authenticated users can perform CRUD operations. Stock is updated transactionally by purchases and sales, overselling is rejected, totals are calculated server-side, and search/filter/order/pagination, Django Admin and automated tests are included.
