@@ -153,6 +153,54 @@
             <div id="invoiceList" class="invoice-list"><div class="muted">Faturalar yükleniyor…</div></div>
           </article>
         </section>
+
+        <section id="financial" class="financial-layout">
+          <article class="panel finance-panel expense-entry-panel">
+            <div class="panel-heading"><div><h3>İşletme Gideri Ekle</h3><p>Kira, personel, fatura ve diğer işletme giderlerini kaydedin.</p></div></div>
+            <form id="expenseForm" class="operation-form">
+              <label>Gider açıklaması<input id="expenseTitle" required maxlength="180" placeholder="Örn. Aralık ayı kira bedeli"></label>
+              <div class="form-row">
+                <label>Gider kategorisi<select id="expenseCategory" required>
+                  <option value="rent">Kira</option><option value="utilities">Elektrik / Su / İnternet</option>
+                  <option value="payroll">Personel</option><option value="transport">Nakliye</option>
+                  <option value="marketing">Pazarlama</option><option value="maintenance">Bakım / Onarım</option>
+                  <option value="tax">Vergi / Harç</option><option value="office">Ofis / Sarf</option><option value="other">Diğer</option>
+                </select></label>
+                <label>Tutar (₺)<input id="expenseAmount" type="number" min="0.01" step="0.01" required></label>
+              </div>
+              <div class="form-row">
+                <label>Gider tarihi<input id="expenseDate" type="date" required></label>
+                <label>Ödeme yöntemi<select id="expenseMethod"><option value="cash">Nakit</option><option value="bank_transfer">Havale / EFT</option><option value="card">Kredi kartı</option><option value="other">Diğer</option></select></label>
+              </div>
+              <label>Firma / alıcı<input id="expenseVendor" maxlength="180" placeholder="İsteğe bağlı"></label>
+              <label>Referans / not<input id="expenseReference" maxlength="120" placeholder="Dekont veya belge no"></label>
+              <button class="btn btn-primary" type="submit">Gideri Kaydet</button>
+              <div id="expenseFormMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+          <article class="panel finance-panel financial-summary-panel">
+            <div class="panel-heading"><div><h3>Finansal Özet</h3><p>Yukarıdaki tarih filtresine göre hesaplanır. Tahsilat, cirodan ayrı gösterilir.</p></div><button id="financialRefresh" class="btn btn-light btn-small">↻ Yenile</button></div>
+            <div class="finance-metrics">
+              <div><small>Brüt satış</small><strong id="reportGrossSales">—</strong></div>
+              <div><small>Satış iadeleri</small><strong id="reportReturns">—</strong></div>
+              <div><small>Net satış geliri</small><strong id="reportNetRevenue">—</strong></div>
+              <div><small>Satılan ürün maliyeti</small><strong id="reportCogs">—</strong></div>
+              <div><small>Brüt kâr</small><strong id="reportGrossProfit">—</strong></div>
+              <div><small>İşletme giderleri</small><strong id="reportExpenses">—</strong></div>
+              <div class="finance-highlight"><small>Faaliyet sonucu</small><strong id="reportOperatingProfit">—</strong></div>
+              <div><small>Dönem tahsilatı</small><strong id="reportCollections">—</strong></div>
+              <div><small>Toplam açık alacak</small><strong id="reportReceivable">—</strong></div>
+            </div>
+            <div class="expense-breakdown">
+              <h4>Gider dağılımı</h4>
+              <div id="expenseBreakdown" class="muted">Rapor yükleniyor…</div>
+            </div>
+          </article>
+        </section>
+        <article class="panel expense-history-panel">
+          <div class="panel-heading"><div><h3>Son İşletme Giderleri</h3><p>Kaydedilen gider hareketleri.</p></div></div>
+          <div class="table-scroll"><table><thead><tr><th>AÇIKLAMA</th><th>KATEGORİ</th><th>FİRMA / ALICI</th><th>TUTAR</th><th>TARİH</th><th>ÖDEME</th></tr></thead><tbody id="expenseRows"><tr><td colspan="6" class="muted">Giderler yükleniyor…</td></tr></tbody></table></div>
+        </article>
         <article id="products" class="panel products-panel">
           <div class="panel-heading"><div><h3>Ürün Envanteri</h3><p>Sonuçlar ürün API'sinden alınır.</p></div><div class="product-actions"><input id="productSearch" placeholder="Ürün ara…" aria-label="Ürün ara"><button id="exportBtn" class="btn btn-light">↓ CSV İndir</button></div></div>
           <div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>KATEGORİ</th><th>MARKA</th><th>STOK</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody id="productRows"><tr><td colspan="6" class="muted">Veriler yükleniyor…</td></tr></tbody></table></div>
