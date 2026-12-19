@@ -41,3 +41,24 @@ class InvoiceAdmin(admin.ModelAdmin):
  search_fields = ["invoice_number", "customer_name", "tax_number"]
  readonly_fields = ["invoice_number", "issued_at", "cancelled_at", "created_by"]
  inlines = [InvoiceLineInline]
+
+
+from .models import Customer, Payment, SalesReturn
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ["name", "phone", "email", "tax_number", "created"]
+    search_fields = ["name", "phone", "email", "tax_number"]
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ["invoice", "amount", "method", "received_by", "created"]
+    list_filter = ["method", "created"]
+    search_fields = ["invoice__invoice_number", "invoice__customer_name", "reference"]
+    readonly_fields = ["received_by", "created", "updated"]
+
+@admin.register(SalesReturn)
+class SalesReturnAdmin(admin.ModelAdmin):
+    list_display = ["product_name", "sale", "quantity", "return_total", "processed_by", "created"]
+    search_fields = ["product_name", "sale__id", "reason"]
+    readonly_fields = ["sale", "invoice_line", "product_name", "quantity", "unit_price", "return_total", "processed_by", "created", "updated"]
