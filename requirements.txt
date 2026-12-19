@@ -4,3 +4,4 @@ django-filter>=24.2
 Pillow>=10.3
 gunicorn>=22.0
 djangorestframework-simplejwt>=5.3,<6.0
+psycopg[binary]>=3.2
