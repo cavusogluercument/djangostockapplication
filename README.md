@@ -469,3 +469,18 @@ Content-Type: application/json
 ```
 
 Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv entegrasyonu veya mevzuata uygun resmi belge gönderimi değildir. Resmi kullanım öncesinde mali müşavir ve GİB entegrasyon gereksinimleri ayrıca ele alınmalıdır.
+
+
+## Cari hesap, tahsilat ve satış iadeleri
+
+- `POST /api/customers/`, `GET /api/customers/`: müşteri kartları.
+- `GET /api/customers/{id}/statement/`: müşterinin faturaları, tahsilatları, iadeleri ve güncel bakiyesi.
+- `POST /api/payments/`, `GET /api/payments/`: fatura bazlı tahsilat kaydı ve geçmişi.
+- `POST /api/returns/`, `GET /api/returns/`: satıştan kısmi/tam ürün iadesi ve iade geçmişi.
+- Tahsilat, faturanın kalan tutarını aşamaz.
+- İade miktarı, daha önce iade edilmiş adetler düşüldükten sonra kalan satılan miktarı aşamaz.
+- İade kaydı oluşturulduğunda ürün stoğu transaction içinde artırılır.
+- Faturaya bağlı iadeler, müşteri cari bakiyesinden ve fatura kalanından düşülür.
+- Finansal hareketler silinemez veya güncellenemez; düzeltmeler için ters kayıt/iadeye dayalı süreç kullanılmalıdır.
+
+Ödeme yöntemleri: nakit, havale/EFT, kredi kartı ve diğer.
