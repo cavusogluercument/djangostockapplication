@@ -221,7 +221,8 @@
     try { await api("/api/invoices/"+id+"/cancel/",{method:"POST"});await loadInvoices(); }
     catch(error) { $("pageError").textContent=error.message;$("pageError").classList.remove("hidden"); }
   }
-\n  async function loadActivity() {
+
+  async function loadActivity() {
     const [purchaseResponse,saleResponse]=await Promise.all([api("/api/purchases/"),api("/api/sales/")]);
     const [purchases,sales]=await Promise.all([purchaseResponse.json(),saleResponse.json()]);
     const render=(id,items,kind)=>{
@@ -254,7 +255,15 @@
     catch(error) { $("pageError").textContent=error.message; $("pageError").classList.remove("hidden"); }
   }
   $("loginForm").addEventListener("submit",login);
-  $("invoiceForm").addEventListener("submit",async event=>{\n    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");\n    const saleIds=Array.from($("invoiceSales").selectedOptions).map(option=>Number(option.value));\n    if(!saleIds.length){formMessage("invoiceFormMessage","En az bir satış seçin.",true);return;}\n    button.disabled=true;\n    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions()]);}\n    catch(error){formMessage("invoiceFormMessage",error.message,true);}\n    finally{button.disabled=false;}\n  });
+  $("invoiceForm").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");
+    const saleIds=Array.from($("invoiceSales").selectedOptions).map(option=>Number(option.value));
+    if(!saleIds.length){formMessage("invoiceFormMessage","En az bir satış seçin.",true);return;}
+    button.disabled=true;
+    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions()]);}
+    catch(error){formMessage("invoiceFormMessage",error.message,true);}
+    finally{button.disabled=false;}
+  });
   $("categoryForm").addEventListener("submit",event=>submitJsonForm(event,"/api/categories/",{name:$("categoryName").value.trim()},"categoryMessage","Kategori eklendi."));
   $("brandForm").addEventListener("submit",event=>submitJsonForm(event,"/api/brands/",{name:$("brandName").value.trim()},"brandMessage","Marka eklendi."));
   $("firmForm").addEventListener("submit",event=>submitJsonForm(event,"/api/firms/",{name:$("firmName").value.trim(),phone:$("firmPhone").value.trim()},"firmMessage","Tedarikçi eklendi."));
