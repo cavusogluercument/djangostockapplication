@@ -62,3 +62,29 @@ class SaleViewSet(viewsets.ModelViewSet):
   p.stock+=obj.quantity
   p.save(update_fields=["stock","updated"])
   obj.delete()
+
+from django.db.models import Sum, Count
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+class DashboardSummaryView(APIView):
+ permission_classes=[IsAuthenticated]
+
+ def get(self,request):
+  low_stock_threshold=5
+  low_stock=Product.objects.filter(stock__lte=low_stock_threshold).select_related("category","brand").order_by("stock","name")
+  return Response({
+   "total_products":Product.objects.count(),
+   "total_stock":Product.objects.aggregate(total=Sum("stock"))["total"] or 0,
+   "total_categories":Category.objects.count(),
+   "total_brands":Brand.objects.count(),
+   "total_firms":Firm.objects.count(),
+   "purchase_count":Purchase.objects.count(),
+   "sale_count":Sale.objects.count(),
+   "purchase_total":Purchase.objects.aggregate(total=Sum("price_total"))["total"] or 0,
+   "sales_total":Sale.objects.aggregate(total=Sum("price_total"))["total"] or 0,
+   "low_stock_threshold":low_stock_threshold,
+   "low_stock_count":low_stock.count(),
+   "low_stock_products":[{"id":p.pk,"name":p.name,"stock":p.stock,"category":p.category.name,"brand":p.brand.name} for p in low_stock[:10]]
+  })
