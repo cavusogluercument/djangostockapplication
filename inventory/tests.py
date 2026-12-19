@@ -160,6 +160,8 @@ class InventoryTests(TestCase):
   self.assertContains(response,"categoryForm")
   self.assertContains(response,"brandForm")
   self.assertContains(response,"firmForm")
+  self.assertContains(response,"invoiceForm")
+  self.assertContains(response,"invoiceList")
 
 
 class InvoiceTests(TestCase):
