@@ -157,3 +157,90 @@ from django.views.generic import TemplateView
 
 class DashboardPageView(TemplateView):
  template_name="inventory/dashboard.html"
+
+
+from django.utils import timezone
+from rest_framework import mixins
+from rest_framework.decorators import action
+from rest_framework.viewsets import GenericViewSet
+from .models import Invoice, InvoiceLine
+from .serializers import InvoiceSerializer
+
+
+class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, GenericViewSet):
+    queryset = Invoice.objects.prefetch_related("lines").select_related("created_by")
+    serializer_class = InvoiceSerializer
+    permission_classes = [InventoryRolePermission]
+    search_fields = ["invoice_number", "customer_name", "tax_number"]
+    filterset_fields = ["status"]
+    ordering_fields = ["issued_at", "invoice_number"]
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        invoice = self.get_object()
+        if invoice.status == Invoice.Status.CANCELLED:
+            raise ValidationError({"status": "Bu fatura zaten iptal edilmiş."})
+        invoice.status = Invoice.Status.CANCELLED
+        invoice.cancelled_at = timezone.now()
+        invoice.save(update_fields=["status", "cancelled_at", "updated"])
+        return Response(self.get_serializer(invoice).data)
+
+
+class InvoicePDFView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        from io import BytesIO
+        from django.http import HttpResponse
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_RIGHT
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+        try:
+            invoice = Invoice.objects.prefetch_related("lines").get(pk=pk)
+        except Invoice.DoesNotExist:
+            raise ValidationError({"invoice": "Fatura bulunamadı."})
+
+        buffer = BytesIO()
+        document = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm,
+                                     topMargin=18*mm, bottomMargin=18*mm)
+        styles = getSampleStyleSheet()
+        styles.add(ParagraphStyle(name="RightSmall", parent=styles["Normal"], alignment=TA_RIGHT, fontSize=8))
+        story = [
+            Paragraph("STOCKPILOT", styles["Title"]),
+            Paragraph("SATIŞ FATURASI", styles["Heading2"]),
+            Spacer(1, 5*mm),
+            Paragraph(f"<b>Fatura No:</b> {invoice.invoice_number}", styles["Normal"]),
+            Paragraph(f"<b>Tarih:</b> {invoice.issued_at.strftime('%d.%m.%Y %H:%M')}", styles["Normal"]),
+            Paragraph(f"<b>Durum:</b> {invoice.get_status_display()}", styles["Normal"]),
+            Spacer(1, 4*mm),
+            Paragraph(f"<b>Müşteri:</b> {invoice.customer_name}", styles["Normal"]),
+            Paragraph(f"<b>Vergi / T.C. No:</b> {invoice.tax_number or '-'}", styles["Normal"]),
+            Paragraph(f"<b>Adres:</b> {invoice.customer_address or '-'}", styles["Normal"]),
+            Spacer(1, 7*mm)
+        ]
+        rows = [["Ürün", "Adet", "Birim Fiyat", "Tutar"]]
+        for line in invoice.lines.all():
+            rows.append([line.product_name, str(line.quantity), f"{line.unit_price:.2f} TL", f"{line.line_total:.2f} TL"])
+        rows.append(["", "", "GENEL TOPLAM", f"{invoice.total_amount:.2f} TL"])
+        table = Table(rows, colWidths=[83*mm, 18*mm, 38*mm, 38*mm], repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#24324a")),
+            ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("ALIGN", (1,1), (-1,-1), "RIGHT"),
+            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#d8dee8")),
+            ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#eef2f7")),
+            ("FONTNAME", (2,-1), (-1,-1), "Helvetica-Bold"),
+            ("PADDING", (0,0), (-1,-1), 7),
+        ]))
+        story.append(table)
+        if invoice.status == Invoice.Status.CANCELLED:
+            story.extend([Spacer(1, 8*mm), Paragraph("<b>İPTAL EDİLMİŞTİR</b>", styles["Heading2"])])
+        document.build(story)
+        response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{invoice.invoice_number}.pdf"'
+        return response
