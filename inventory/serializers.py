@@ -1,6 +1,6 @@
 from django.db import transaction
 from rest_framework import serializers
-from .models import Brand,Category,Firm,Product,Purchase,Sale
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn
 
 class CategorySerializer(serializers.ModelSerializer):
  total_products=serializers.IntegerField(read_only=True)
@@ -103,6 +103,7 @@ class SaleSerializer(StockSerializer):
 
 
 from .models import Invoice, InvoiceLine
+from django.db.models import Sum
 
 class InvoiceLineSerializer(serializers.ModelSerializer):
     class Meta:
@@ -114,7 +115,22 @@ class InvoiceLineSerializer(serializers.ModelSerializer):
 class InvoiceSerializer(serializers.ModelSerializer):
     sale_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), write_only=True, allow_empty=False)
     lines = InvoiceLineSerializer(many=True, read_only=True)
+    customer = serializers.PrimaryKeyRelatedField(queryset=Customer.objects.all(), allow_null=True, required=False)
     total_amount = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
+    paid_amount = serializers.SerializerMethodField()
+    returned_amount = serializers.SerializerMethodField()
+    outstanding_amount = serializers.SerializerMethodField()
+
+    def get_paid_amount(self, obj):
+        return obj.payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+    def get_returned_amount(self, obj):
+        return obj.lines.aggregate(total=Sum("returns__return_total"))["total"] or Decimal("0.00")
+
+    def get_outstanding_amount(self, obj):
+        if obj.status == Invoice.Status.CANCELLED:
+            return Decimal("0.00")
+        return max(Decimal("0.00"), obj.total_amount - self.get_paid_amount(obj) - self.get_returned_amount(obj))
     created_by = serializers.StringRelatedField(read_only=True)
 
     class Meta:
@@ -143,6 +159,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
         already_invoiced = set(InvoiceLine.objects.filter(sale_id__in=sale_ids).values_list("sale_id", flat=True))
         if already_invoiced:
             raise serializers.ValidationError({"sale_ids": f"Bu satışlar daha önce faturalanmış: {sorted(already_invoiced)}"})
+        customer = validated_data.get("customer")
+        if customer:
+            validated_data["customer_name"] = customer.name
+            validated_data["tax_number"] = validated_data.get("tax_number") or customer.tax_number
+            validated_data["customer_address"] = validated_data.get("customer_address") or customer.address
         invoice = Invoice.objects.create(created_by=self.context["request"].user, **validated_data)
         InvoiceLine.objects.bulk_create([
             InvoiceLine(invoice=invoice, sale=sale, product_name=sale.product.name,
@@ -150,3 +171,81 @@ class InvoiceSerializer(serializers.ModelSerializer):
             for sale in locked_sales
         ])
         return invoice
+
+
+class CustomerSerializer(serializers.ModelSerializer):
+    invoice_count = serializers.SerializerMethodField()
+    balance = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Customer
+        fields = ["id", "name", "tax_number", "phone", "email", "address", "notes",
+                  "invoice_count", "balance", "created", "updated"]
+        read_only_fields = ["created", "updated", "invoice_count", "balance"]
+
+    def get_invoice_count(self, obj):
+        return obj.invoices.filter(status=Invoice.Status.ISSUED).count()
+
+    def get_balance(self, obj):
+        total_invoiced = sum((invoice.total_amount for invoice in obj.invoices.filter(status=Invoice.Status.ISSUED)), Decimal("0.00"))
+        total_paid = Payment.objects.filter(invoice__customer=obj, invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        total_returned = SalesReturn.objects.filter(invoice_line__invoice__customer=obj, invoice_line__invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("return_total"))["total"] or Decimal("0.00")
+        return max(Decimal("0.00"), total_invoiced - total_paid - total_returned)
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    invoice_number = serializers.CharField(source="invoice.invoice_number", read_only=True)
+    customer_name = serializers.CharField(source="invoice.customer_name", read_only=True)
+    received_by = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = Payment
+        fields = ["id", "invoice", "invoice_number", "customer_name", "amount", "method",
+                  "reference", "note", "received_by", "created"]
+        read_only_fields = ["received_by", "created"]
+
+    @transaction.atomic
+    def create(self, validated_data):
+        invoice = Invoice.objects.select_for_update().get(pk=validated_data["invoice"].pk)
+        if invoice.status != Invoice.Status.ISSUED:
+            raise serializers.ValidationError({"invoice": "İptal edilmiş faturaya tahsilat girilemez."})
+        paid = Payment.objects.filter(invoice=invoice).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        returned = SalesReturn.objects.filter(invoice_line__invoice=invoice).aggregate(total=Sum("return_total"))["total"] or Decimal("0.00")
+        outstanding = invoice.total_amount - paid - returned
+        if validated_data["amount"] > outstanding:
+            raise serializers.ValidationError({"amount": f"Tahsilat kalan borcu aşamaz. Kalan: {outstanding:.2f}"})
+        return Payment.objects.create(received_by=self.context["request"].user, **validated_data)
+
+
+class SalesReturnSerializer(serializers.ModelSerializer):
+    sale_id = serializers.PrimaryKeyRelatedField(source="sale", queryset=Sale.objects.all(), write_only=True)
+    product = serializers.CharField(source="sale.product.name", read_only=True)
+    sale_quantity = serializers.IntegerField(source="sale.quantity", read_only=True)
+    processed_by = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = SalesReturn
+        fields = ["id", "sale_id", "product", "sale_quantity", "product_name", "quantity",
+                  "unit_price", "return_total", "reason", "processed_by", "created"]
+        read_only_fields = ["product_name", "unit_price", "return_total", "processed_by", "created"]
+
+    @transaction.atomic
+    def create(self, validated_data):
+        from .models import Product
+        sale = Sale.objects.select_for_update().select_related("product").get(pk=validated_data["sale"].pk)
+        already_returned = SalesReturn.objects.filter(sale=sale).aggregate(total=Sum("quantity"))["total"] or 0
+        quantity = validated_data["quantity"]
+        if already_returned + quantity > sale.quantity:
+            raise serializers.ValidationError({"quantity": f"İade edilebilir miktar: {sale.quantity - already_returned}"})
+        invoice_line = InvoiceLine.objects.filter(sale=sale).select_related("invoice").first()
+        if invoice_line and invoice_line.invoice.status == Invoice.Status.CANCELLED:
+            raise serializers.ValidationError({"sale_id": "İptal edilmiş faturaya bağlı satış için iade kaydı açılamaz."})
+        unit_price = invoice_line.unit_price if invoice_line else sale.price
+        product = Product.objects.select_for_update().get(pk=sale.product_id)
+        product.stock += quantity
+        product.save(update_fields=["stock", "updated"])
+        return SalesReturn.objects.create(
+            sale=sale, invoice_line=invoice_line, product_name=sale.product.name,
+            quantity=quantity, unit_price=unit_price, return_total=unit_price * quantity,
+            processed_by=self.context["request"].user, **validated_data
+        )
