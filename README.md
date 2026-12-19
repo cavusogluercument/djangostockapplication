@@ -12,7 +12,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - [Kurulum](#kurulum)
 - [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
 - [Dashboard özeti](#dashboard-özeti)
-- [CSV stok raporu](#csv-stok-raporu)
+- [CSV stok raporu](#csv-stok-raporu)\n- [Satış analiz raporu](#satış-analiz-raporu)
 - [API kaynakları](#api-kaynakları)
 - [Örnek istekler](#örnek-istekler)
 - [Stok iş kuralları](#stok-iş-kuralları)
@@ -30,7 +30,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - **Güvenli stok hareketleri:** oluşturma, güncelleme ve silme sırasında önceki hareketlerin etkisi geri alınır; işlemler veritabanı transaction'ları içinde yürütülür.
 - **API özellikleri:** arama, filtreleme, sıralama ve sayfalama.
 - **JWT kimlik doğrulama:** access/refresh token alma ve yenileme endpoint'leri.
-- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.
+- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.\n- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.
 - **Yönetim ve kalite:** Django Admin, migration dosyaları, otomatik testler ve GitHub Actions.
 
 ## Teknoloji yığını
@@ -162,7 +162,7 @@ GET /api/reports/stock.csv/
 Authorization: Bearer <access-token>
 ```
 
-## API kaynakları
+## Satış analiz raporu\n\n`GET /api/reports/sales/analytics/` endpoint'i JWT veya oturum açmış kullanıcı gerektirir. Toplam ciro, satılan adet, satış işlem sayısı, ortalama işlem tutarı, günlük satış özeti ve ciroya göre ilk 10 ürünü döndürür.\n\nİsteğe bağlı tarih filtreleri `start_date` ve `end_date` biçimi `YYYY-MM-DD` olacak şekilde verilir:\n\n```http\nGET /api/reports/sales/analytics/?start_date=2026-12-01&end_date=2026-12-31\nAuthorization: Bearer <access-token>\n```\n\nBaşlangıç tarihi bitiş tarihinden sonra olamaz. Filtre verilmezse tüm satış kayıtları analiz edilir.\n\n## API kaynakları
 
 Tüm kaynaklar için listeleme, detay görüntüleme, oluşturma, güncelleme ve silme uç noktaları router tarafından sağlanır. Yazma işlemleri için giriş yapılmış olmalıdır.
 
@@ -376,7 +376,7 @@ Django REST Framework API for inventory, supplier purchases and sales.
 - Deleting a sale restores stock. Deleting a purchase is rejected if it would make stock negative.
 - Totals and user attribution are handled server-side.
 - Search, filtering, ordering, pagination, Django Admin, database migrations and automated tests.
-- JWT access/refresh token authentication and a protected dashboard summary endpoint.
+- JWT access/refresh token authentication, protected dashboard summary and sales analytics endpoints.
 - Dockerfile and Docker Compose deployment with PostgreSQL support.
 - GitHub Actions CI runs Django checks, migration consistency checks and tests.
 
