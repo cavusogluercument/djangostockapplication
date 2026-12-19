@@ -64,3 +64,49 @@ class Sale(Stamp):
  def save(self,*args,**kwargs):
   self.price_total=self.price*self.quantity
   super().save(*args,**kwargs)
+
+
+import uuid
+from django.utils import timezone
+
+def generate_invoice_number():
+    return f"STK-{timezone.localdate():%Y%m%d}-{uuid.uuid4().hex[:8].upper()}"
+
+class Invoice(Stamp):
+    class Status(models.TextChoices):
+        ISSUED = "issued", "Düzenlendi"
+        CANCELLED = "cancelled", "İptal edildi"
+
+    invoice_number = models.CharField(max_length=32, unique=True, default=generate_invoice_number, editable=False)
+    customer_name = models.CharField(max_length=180)
+    tax_number = models.CharField(max_length=40, blank=True)
+    customer_address = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ISSUED)
+    issued_at = models.DateTimeField(default=timezone.now)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="invoices", on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-issued_at", "-id"]
+
+    def __str__(self):
+        return self.invoice_number
+
+    @property
+    def total_amount(self):
+        return self.lines.aggregate(total=Sum("line_total"))["total"] or Decimal("0.00")
+
+
+class InvoiceLine(models.Model):
+    invoice = models.ForeignKey(Invoice, related_name="lines", on_delete=models.CASCADE)
+    sale = models.OneToOneField(Sale, related_name="invoice_line", on_delete=models.PROTECT)
+    product_name = models.CharField(max_length=180)
+    quantity = models.PositiveIntegerField()
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    line_total = models.DecimalField(max_digits=14, decimal_places=2)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.product_name} x {self.quantity}"
