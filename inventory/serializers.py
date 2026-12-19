@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Expense
 
 class CategorySerializer(serializers.ModelSerializer):
  total_products=serializers.IntegerField(read_only=True)
@@ -80,13 +80,16 @@ class SaleSerializer(StockSerializer):
  def get_returned_quantity(self,obj): return SalesReturn.objects.filter(sale=obj).aggregate(total=Sum("quantity"))["total"] or 0
  class Meta(StockSerializer.Meta):
   model=Sale
-  fields=StockSerializer.Meta.fields+["is_invoiced","returned_quantity"]
+  fields=StockSerializer.Meta.fields+["is_invoiced","returned_quantity","unit_cost"]
+  read_only_fields=StockSerializer.Meta.read_only_fields+["unit_cost","is_invoiced","returned_quantity"]
  @transaction.atomic
  def create(self,data):
   from .models import Product
   p=Product.objects.select_for_update().get(pk=data["product"].pk)
   if p.stock<data["quantity"]: raise serializers.ValidationError({"quantity":f"Yetersiz stok. Mevcut: {p.stock}"})
-  obj=Sale.objects.create(user=self.context["request"].user,**data)
+  cost=Purchase.objects.filter(product=p).aggregate(quantity=Sum("quantity"),value=Sum("price_total"))
+  unit_cost=(cost["value"] / cost["quantity"]).quantize(Decimal("0.01")) if cost["quantity"] else Decimal("0.00")
+  obj=Sale.objects.create(user=self.context["request"].user,unit_cost=unit_cost,**data)
   p.stock-=obj.quantity
   p.save(update_fields=["stock","updated"])
   return obj
@@ -258,3 +261,16 @@ class SalesReturnSerializer(serializers.ModelSerializer):
             quantity=quantity, unit_price=unit_price, return_total=unit_price * quantity,
             processed_by=self.context["request"].user, **validated_data
         )
+
+
+class ExpenseSerializer(serializers.ModelSerializer):
+    recorded_by = serializers.StringRelatedField(read_only=True)
+    category_label = serializers.CharField(source="get_category_display", read_only=True)
+    payment_method_label = serializers.CharField(source="get_payment_method_display", read_only=True)
+
+    class Meta:
+        model = Expense
+        fields = ["id", "title", "category", "category_label", "amount", "expense_date",
+                  "vendor", "payment_method", "payment_method_label", "reference", "note",
+                  "recorded_by", "created", "updated"]
+        read_only_fields = ["recorded_by", "created", "updated"]
