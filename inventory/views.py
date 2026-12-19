@@ -98,7 +98,7 @@ class StockCSVExportView(APIView):
  def get(self,request):
   response=HttpResponse(content_type="text/csv; charset=utf-8")
   response["Content-Disposition"]='attachment; filename="stock-report.csv"'
-  response.write("\\ufeff")
+  response.write("\ufeff")
   writer=csv.writer(response)
   writer.writerow(["ID","Product","Category","Brand","Stock"])
   products=Product.objects.select_related("category","brand").order_by("name")
