@@ -484,3 +484,13 @@ Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv ente
 - Finansal hareketler silinemez veya güncellenemez; düzeltmeler için ters kayıt/iadeye dayalı süreç kullanılmalıdır.
 
 Ödeme yöntemleri: nakit, havale/EFT, kredi kartı ve diğer.
+
+
+## Gider yönetimi ve finansal raporlama
+
+- `POST /api/expenses/`, `GET /api/expenses/`: işletme gideri oluşturma ve listeleme. Gider girişi `InventoryManager` rolüyle sınırlandırılmıştır.
+- `GET /api/reports/financial/`: finansal özet; isteğe bağlı `start_date=YYYY-MM-DD` ve `end_date=YYYY-MM-DD` parametreleri alır.
+- Rapor; brüt satış, satış iadeleri, net satış geliri, satılan malın maliyeti, iade maliyeti, brüt kâr, işletme giderleri, faaliyet sonucu, tahsilatlar ve toplam açık alacağı ayrı gösterir.
+- Satış anındaki birim maliyet, o ana kadar kaydedilmiş alışların ağırlıklı ortalaması olarak satış kaydına sabitlenir. Eski satışların maliyeti migration sırasında mevcut alış kayıtlarından tahmini olarak doldurulur.
+- Alış kaydı olmayan ürünlerde maliyet `0.00` olarak saklanır; bu satışlar için raporlanan brüt kâr gerçeği olduğundan yüksek olabilir. Satış öncesi alış maliyetini kaydetmek gerekir.
+- Dönem kârı, tahsilat değildir: tahsilatlar ayrı nakit göstergesi olarak raporlanır. Vergi, amortisman, finansman gideri ve stok değerleme düzeltmeleri bu basit faaliyet sonucu hesabına dahil değildir.
