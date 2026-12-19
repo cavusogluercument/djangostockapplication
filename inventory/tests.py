@@ -71,3 +71,19 @@ class InventoryTests(TestCase):
   category=response.data["results"][0]
   self.assertEqual(category["total_products"],1)
   self.assertEqual(category["products"][0]["name"],"Widget")
+
+ def test_jwt_token_endpoint_returns_access_and_refresh(self):
+  response=self.client.post("/api/token/",{"username":"tester","password":"Strong-test-pass-123"},format="json")
+  self.assertEqual(response.status_code,200,response.data)
+  self.assertIn("access",response.data)
+  self.assertIn("refresh",response.data)
+
+ def test_dashboard_summary_requires_authentication(self):
+  response=self.client.get("/api/dashboard/summary/")
+  self.assertEqual(response.status_code,401)
+  self.client.force_authenticate(self.user)
+  response=self.client.get("/api/dashboard/summary/")
+  self.assertEqual(response.status_code,200)
+  self.assertEqual(response.data["total_products"],1)
+  self.assertEqual(response.data["total_stock"],0)
+  self.assertEqual(response.data["low_stock_count"],1)
