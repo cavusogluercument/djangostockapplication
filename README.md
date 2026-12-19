@@ -9,7 +9,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 ## İçindekiler
 - [Özellikler](#özellikler)
 - [Teknoloji yığını](#teknoloji-yığını)
-- [Kurulum](#kurulum)
+- [Kurulum](#kurulum)\n- [Web yönetim paneli](#web-yönetim-paneli)
 - [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
 - [Dashboard özeti](#dashboard-özeti)
 - [CSV stok raporu](#csv-stok-raporu)\n- [Satış analiz raporu](#satış-analiz-raporu)
@@ -30,7 +30,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - **Güvenli stok hareketleri:** oluşturma, güncelleme ve silme sırasında önceki hareketlerin etkisi geri alınır; işlemler veritabanı transaction'ları içinde yürütülür.
 - **API özellikleri:** arama, filtreleme, sıralama ve sayfalama.
 - **JWT kimlik doğrulama:** access/refresh token alma ve yenileme endpoint'leri.
-- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.\n- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.
+- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.\n- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.\n- **Web yönetim paneli:** JWT girişli, mobil uyumlu dashboard; stok uyarıları, satış grafiği, ürün arama ve CSV indirme.
 - **Yönetim ve kalite:** Django Admin, migration dosyaları, otomatik testler ve GitHub Actions.
 
 ## Teknoloji yığını
@@ -98,7 +98,7 @@ Uygulama adresleri:
 - Django Admin: http://127.0.0.1:8000/admin/
 - DRF oturum açma: http://127.0.0.1:8000/api-auth/login/
 
-## Kimlik doğrulama ve yetkilendirme
+## Web yönetim paneli\n\nUygulamayı çalıştırdıktan sonra `http://127.0.0.1:8000/dashboard/` adresini açın. Django kullanıcı adı ve şifrenizle JWT üzerinden giriş yapın. Panel; stok ve ürün özetlerini, düşük stok uyarılarını, tarih aralığına göre satış grafiğini ve ürün listesini gösterir. Ürün araması ve CSV stok raporu indirme panelden kullanılabilir. Arayüz mobil ekranlara uyumludur.\n\n## Kimlik doğrulama ve yetkilendirme
 
 Varsayılan API izin politikası `IsAuthenticatedOrReadOnly` şeklindedir.
 
@@ -377,7 +377,7 @@ Django REST Framework API for inventory, supplier purchases and sales.
 - Totals and user attribution are handled server-side.
 - Search, filtering, ordering, pagination, Django Admin, database migrations and automated tests.
 - JWT access/refresh token authentication, protected dashboard summary and sales analytics endpoints.
-- Dockerfile and Docker Compose deployment with PostgreSQL support.
+- Responsive web dashboard with JWT login, inventory overview, low-stock alerts, sales chart, product search and CSV export.\n- Dockerfile and Docker Compose deployment with PostgreSQL support.
 - GitHub Actions CI runs Django checks, migration consistency checks and tests.
 
 ## Quick start
