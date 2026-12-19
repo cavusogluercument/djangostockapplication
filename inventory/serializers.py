@@ -274,3 +274,6 @@ class ExpenseSerializer(serializers.ModelSerializer):
                   "vendor", "payment_method", "payment_method_label", "reference", "note",
                   "recorded_by", "created", "updated"]
         read_only_fields = ["recorded_by", "created", "updated"]
+
+    def create(self, validated_data):
+        return Expense.objects.create(recorded_by=self.context["request"].user, **validated_data)
