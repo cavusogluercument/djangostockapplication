@@ -138,7 +138,8 @@
           <article class="panel invoice-create-panel">
             <div class="panel-heading"><div><h3>Yeni Fatura</h3><p>Faturalanmamış satışları seçerek belge oluşturun.</p></div></div>
             <form id="invoiceForm" class="operation-form">
-              <label>Müşteri adı / unvanı<input id="invoiceCustomer" required maxlength="180" placeholder="Müşteri adı"></label>
+              <label>Kayıtlı müşteri<select id="invoiceCustomerSelect"></select></label>
+              <label>Veya müşteri adı / unvanı<input id="invoiceCustomer" maxlength="180" placeholder="Kayıtlı müşteri seçmediyseniz yazın"></label>
               <label>Vergi / T.C. kimlik numarası<input id="invoiceTaxNumber" maxlength="40" placeholder="İsteğe bağlı"></label>
               <label>Adres<textarea id="invoiceAddress" rows="2" placeholder="Fatura adresi"></textarea></label>
               <label>Satış kalemleri<select id="invoiceSales" multiple required size="6" aria-label="Faturaya eklenecek satışları seçin"></select></label>
