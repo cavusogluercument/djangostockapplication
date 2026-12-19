@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 BASE_DIR=Path(__file__).resolve().parent.parent
-SECRET_KEY=os.getenv("SECRET_KEY","development-only-change-me")
+SECRET_KEY=os.getenv("SECRET_KEY","dev-only-secret-key-change-before-production-1234567890")
 DEBUG=os.getenv("DEBUG","False").lower()=="true"
 ALLOWED_HOSTS=[x.strip() for x in os.getenv("ALLOWED_HOSTS","127.0.0.1,localhost").split(",")]
 INSTALLED_APPS=["django.contrib.admin","django.contrib.auth","django.contrib.contenttypes","django.contrib.sessions","django.contrib.messages","django.contrib.staticfiles","rest_framework","rest_framework_simplejwt","django_filters","inventory"]
