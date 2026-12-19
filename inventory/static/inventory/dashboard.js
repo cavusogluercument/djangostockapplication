@@ -129,7 +129,7 @@
       api("/api/categories/"),api("/api/brands/"),api("/api/firms/"),api("/api/products/?page_size=100")
     ]);
     const [categories,brands,firms,products]=await Promise.all([categoriesResponse.json(),brandsResponse.json(),firmsResponse.json(),productsResponse.json()]);
-    const fill=(id,items,label)=>{const select=$(id);select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=label;select.append(first);(items.results||items).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);});};
+    const fill=(id,items,label)=>{const select=$(id);select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=label;select.append(first);items.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);});};
     fill("newProductCategory",categories,"Kategori seçin");
     fill("newProductBrand",brands,"Marka seçin");
     fill("purchaseFirm",firms,"Tedarikçi seçin");
