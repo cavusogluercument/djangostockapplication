@@ -78,6 +78,7 @@ class Invoice(Stamp):
         CANCELLED = "cancelled", "İptal edildi"
 
     invoice_number = models.CharField(max_length=32, unique=True, default=generate_invoice_number, editable=False)
+    customer = models.ForeignKey("Customer", related_name="invoices", null=True, blank=True, on_delete=models.PROTECT)
     customer_name = models.CharField(max_length=180)
     tax_number = models.CharField(max_length=40, blank=True)
     customer_address = models.TextField(blank=True)
