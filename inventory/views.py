@@ -1,11 +1,13 @@
 from django.db import transaction
 from rest_framework import viewsets
+from .permissions import InventoryRolePermission
 from rest_framework.exceptions import ValidationError
 from .models import Brand,Category,Firm,Product,Purchase,Sale
 from .serializers import BrandSerializer,CategorySerializer,CategoryProductsSerializer,FirmSerializer,ProductSerializer,PurchaseSerializer,SaleSerializer
 
 class CategoryViewSet(viewsets.ModelViewSet):
  queryset=Category.objects.all().prefetch_related("products")
+ permission_classes=[InventoryRolePermission]
  serializer_class=CategorySerializer
  search_fields=["name"]
  filterset_fields=["name"]
@@ -15,6 +17,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
 class BrandViewSet(viewsets.ModelViewSet):
  queryset=Brand.objects.all()
+ permission_classes=[InventoryRolePermission]
  serializer_class=BrandSerializer
  search_fields=["name"]
  filterset_fields=["name"]
@@ -22,6 +25,7 @@ class BrandViewSet(viewsets.ModelViewSet):
 
 class FirmViewSet(viewsets.ModelViewSet):
  queryset=Firm.objects.all()
+ permission_classes=[InventoryRolePermission]
  serializer_class=FirmSerializer
  search_fields=["name"]
  filterset_fields=["name"]
@@ -29,6 +33,7 @@ class FirmViewSet(viewsets.ModelViewSet):
 
 class ProductViewSet(viewsets.ModelViewSet):
  queryset=Product.objects.select_related("category","brand")
+ permission_classes=[InventoryRolePermission]
  serializer_class=ProductSerializer
  search_fields=["name"]
  filterset_fields=["category","brand"]
@@ -36,6 +41,7 @@ class ProductViewSet(viewsets.ModelViewSet):
 
 class PurchaseViewSet(viewsets.ModelViewSet):
  queryset=Purchase.objects.select_related("user","firm","product","product__category","product__brand")
+ permission_classes=[InventoryRolePermission]
  serializer_class=PurchaseSerializer
  search_fields=["firm__name"]
  filterset_fields=["firm","product"]
@@ -51,6 +57,7 @@ class PurchaseViewSet(viewsets.ModelViewSet):
 
 class SaleViewSet(viewsets.ModelViewSet):
  queryset=Sale.objects.select_related("user","product","product__category","product__brand")
+ permission_classes=[InventoryRolePermission]
  serializer_class=SaleSerializer
  search_fields=["product__brand__name"]
  filterset_fields={"product":["exact"],"product__brand":["exact"]}
