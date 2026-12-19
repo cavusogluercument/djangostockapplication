@@ -63,8 +63,15 @@ class SaleViewSet(viewsets.ModelViewSet):
  filterset_fields={"product":["exact"],"product__brand":["exact"]}
  ordering_fields=["created","price_total","quantity"]
  @transaction.atomic
+ def perform_update(self,serializer):
+  if InvoiceLine.objects.filter(sale=serializer.instance).exists():
+   raise ValidationError("Faturalanmış satış değiştirilemez.")
+  serializer.save()
+ @transaction.atomic
  def perform_destroy(self,obj):
   from .models import Product
+  if InvoiceLine.objects.filter(sale=obj).exists():
+   raise ValidationError("Faturalanmış satış silinemez.")
   p=Product.objects.select_for_update().get(pk=obj.product_id)
   p.stock+=obj.quantity
   p.save(update_fields=["stock","updated"])
