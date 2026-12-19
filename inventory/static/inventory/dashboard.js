@@ -124,11 +124,22 @@
     $("nextPage").dataset.url=data.next||"";
   }
 
+  async function fetchAllPages(path) {
+    let next=path;
+    const items=[];
+    while(next) {
+      const response=await api(next);
+      const data=await response.json();
+      items.push(...(data.results || data));
+      next=data.next || null;
+    }
+    return items;
+  }
   async function loadOptions() {
-    const [categoriesResponse,brandsResponse,firmsResponse,productsResponse]=await Promise.all([
-      api("/api/categories/"),api("/api/brands/"),api("/api/firms/"),api("/api/products/?page_size=100")
+    const [categories,brands,firms,products]=await Promise.all([
+      fetchAllPages("/api/categories/"),fetchAllPages("/api/brands/"),
+      fetchAllPages("/api/firms/"),fetchAllPages("/api/products/")
     ]);
-    const [categories,brands,firms,products]=await Promise.all([categoriesResponse.json(),brandsResponse.json(),firmsResponse.json(),productsResponse.json()]);
     const fill=(id,items,label)=>{const select=$(id);select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=label;select.append(first);items.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);});};
     fill("newProductCategory",categories,"Kategori seçin");
     fill("newProductBrand",brands,"Marka seçin");
@@ -167,12 +178,16 @@
       await loadAll();
     } catch(error) { $("pageError").textContent=error.message; $("pageError").classList.remove("hidden"); }
   }
-\n  async function loadAll() {
+
+  async function loadAll() {
     $("pageError").classList.add("hidden");
     try { await Promise.all([loadSummary(),loadAnalytics(),loadProducts()]); }
     catch(error) { $("pageError").textContent=error.message; $("pageError").classList.remove("hidden"); }
   }
-  $("loginForm").addEventListener("submit",login);\n  $("productForm").addEventListener("submit",event=>submitJsonForm(event,"/api/products/",{name:$("newProductName").value.trim(),category:Number($("newProductCategory").value),brand:Number($("newProductBrand").value)},"productFormMessage","Ürün başarıyla oluşturuldu."));\n  $("purchaseForm").addEventListener("submit",event=>submitJsonForm(event,"/api/purchases/",{product:Number($("purchaseProduct").value),firm:Number($("purchaseFirm").value),quantity:Number($("purchaseQuantity").value),price:$("purchasePrice").value},"purchaseFormMessage","Alış kaydedildi, stok güncellendi."));\n  $("saleForm").addEventListener("submit",event=>submitJsonForm(event,"/api/sales/",{product:Number($("saleProduct").value),quantity:Number($("saleQuantity").value),price:$("salePrice").value},"saleFormMessage","Satış kaydedildi, stok güncellendi."));
+  $("loginForm").addEventListener("submit",login);
+  $("productForm").addEventListener("submit",event=>submitJsonForm(event,"/api/products/",{name:$("newProductName").value.trim(),category:Number($("newProductCategory").value),brand:Number($("newProductBrand").value)},"productFormMessage","Ürün başarıyla oluşturuldu."));
+  $("purchaseForm").addEventListener("submit",event=>submitJsonForm(event,"/api/purchases/",{product:Number($("purchaseProduct").value),firm:Number($("purchaseFirm").value),quantity:Number($("purchaseQuantity").value),price:$("purchasePrice").value},"purchaseFormMessage","Alış kaydedildi, stok güncellendi."));
+  $("saleForm").addEventListener("submit",event=>submitJsonForm(event,"/api/sales/",{product:Number($("saleProduct").value),quantity:Number($("saleQuantity").value),price:$("salePrice").value},"saleFormMessage","Satış kaydedildi, stok güncellendi."));
   $("logoutBtn").addEventListener("click",clearSession);
   $("refreshBtn").addEventListener("click",loadAll);
   $("applyDates").addEventListener("click",loadAnalytics);
