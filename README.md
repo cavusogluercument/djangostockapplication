@@ -9,10 +9,12 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 ## İçindekiler
 - [Özellikler](#özellikler)
 - [Teknoloji yığını](#teknoloji-yığını)
-- [Kurulum](#kurulum)\n- [Web yönetim paneli](#web-yönetim-paneli)
+- [Kurulum](#kurulum)
+- [Web yönetim paneli](#web-yönetim-paneli)
 - [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
 - [Dashboard özeti](#dashboard-özeti)
-- [CSV stok raporu](#csv-stok-raporu)\n- [Satış analiz raporu](#satış-analiz-raporu)
+- [CSV stok raporu](#csv-stok-raporu)
+- [Satış analiz raporu](#satış-analiz-raporu)
 - [API kaynakları](#api-kaynakları)
 - [Örnek istekler](#örnek-istekler)
 - [Stok iş kuralları](#stok-iş-kuralları)
@@ -30,7 +32,9 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - **Güvenli stok hareketleri:** oluşturma, güncelleme ve silme sırasında önceki hareketlerin etkisi geri alınır; işlemler veritabanı transaction'ları içinde yürütülür.
 - **API özellikleri:** arama, filtreleme, sıralama ve sayfalama.
 - **JWT kimlik doğrulama:** access/refresh token alma ve yenileme endpoint'leri.
-- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.\n- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.\n- **Web yönetim paneli:** JWT girişli, mobil uyumlu dashboard; kategori/marka/tedarikçi ve ürün oluşturma; ürün düzenleme/silme; alış/satış kaydı; son stok hareketleri, düşük stok uyarıları, satış grafiği ve CSV indirme.
+- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.
+- **Satış analizleri:** tarih aralığına göre ciro, satılan adet, işlem sayısı, günlük satış ve en çok gelir getiren ürünler.
+- **Web yönetim paneli:** JWT girişli, mobil uyumlu dashboard; kategori/marka/tedarikçi ve ürün oluşturma; ürün düzenleme/silme; alış/satış kaydı; son stok hareketleri, düşük stok uyarıları, satış grafiği ve CSV indirme.
 - **Yönetim ve kalite:** Django Admin, migration dosyaları, otomatik testler ve GitHub Actions.
 
 ## Teknoloji yığını
@@ -98,7 +102,11 @@ Uygulama adresleri:
 - Django Admin: http://127.0.0.1:8000/admin/
 - DRF oturum açma: http://127.0.0.1:8000/api-auth/login/
 
-## Web yönetim paneli\n\nUygulamayı çalıştırdıktan sonra `http://127.0.0.1:8000/dashboard/` adresini açın. Django kullanıcı adı ve şifrenizle JWT üzerinden giriş yapın. Panel; stok ve ürün özetlerini, düşük stok uyarılarını, tarih aralığına göre satış grafiğini ve ürün listesini gösterir. Ürün araması ve CSV stok raporu indirme panelden kullanılabilir. Arayüz mobil ekranlara uyumludur.\n\n## Kimlik doğrulama ve yetkilendirme
+## Web yönetim paneli
+
+Uygulamayı çalıştırdıktan sonra `http://127.0.0.1:8000/dashboard/` adresini açın. Django kullanıcı adı ve şifrenizle JWT üzerinden giriş yapın. Panel; stok ve ürün özetlerini, düşük stok uyarılarını, tarih aralığına göre satış grafiğini ve ürün listesini gösterir. Ürün araması ve CSV stok raporu indirme panelden kullanılabilir. Arayüz mobil ekranlara uyumludur.
+
+## Kimlik doğrulama ve yetkilendirme
 
 API okuma endpoint'leri herkese açıktır. Yazma işlemleri kullanıcı gruplarıyla sınırlandırılmıştır. Yönetici (staff/superuser) tüm işlemleri yapabilir.
 
@@ -172,7 +180,20 @@ GET /api/reports/stock.csv/
 Authorization: Bearer <access-token>
 ```
 
-## Satış analiz raporu\n\n`GET /api/reports/sales/analytics/` endpoint'i JWT veya oturum açmış kullanıcı gerektirir. Toplam ciro, satılan adet, satış işlem sayısı, ortalama işlem tutarı, günlük satış özeti ve ciroya göre ilk 10 ürünü döndürür.\n\nİsteğe bağlı tarih filtreleri `start_date` ve `end_date` biçimi `YYYY-MM-DD` olacak şekilde verilir:\n\n```http\nGET /api/reports/sales/analytics/?start_date=2026-12-01&end_date=2026-12-31\nAuthorization: Bearer <access-token>\n```\n\nBaşlangıç tarihi bitiş tarihinden sonra olamaz. Filtre verilmezse tüm satış kayıtları analiz edilir.\n\n## API kaynakları
+## Satış analiz raporu
+
+`GET /api/reports/sales/analytics/` endpoint'i JWT veya oturum açmış kullanıcı gerektirir. Toplam ciro, satılan adet, satış işlem sayısı, ortalama işlem tutarı, günlük satış özeti ve ciroya göre ilk 10 ürünü döndürür.
+
+İsteğe bağlı tarih filtreleri `start_date` ve `end_date` biçimi `YYYY-MM-DD` olacak şekilde verilir:
+
+```http
+GET /api/reports/sales/analytics/?start_date=2026-12-01&end_date=2026-12-31
+Authorization: Bearer <access-token>
+```
+
+Başlangıç tarihi bitiş tarihinden sonra olamaz. Filtre verilmezse tüm satış kayıtları analiz edilir.
+
+## API kaynakları
 
 Tüm kaynaklar için listeleme, detay görüntüleme, oluşturma, güncelleme ve silme uç noktaları router tarafından sağlanır. Yazma işlemleri için giriş yapılmış olmalıdır.
 
@@ -387,7 +408,8 @@ Django REST Framework API for inventory, supplier purchases and sales.
 - Totals and user attribution are handled server-side.
 - Search, filtering, ordering, pagination, Django Admin, database migrations and automated tests.
 - JWT access/refresh token authentication, protected dashboard summary and sales analytics endpoints.
-- Responsive web dashboard with JWT login, inventory overview, low-stock alerts, sales chart, product search and CSV export.\n- Dockerfile and Docker Compose deployment with PostgreSQL support.
+- Responsive web dashboard with JWT login, inventory overview, low-stock alerts, sales chart, product search and CSV export.
+- Dockerfile and Docker Compose deployment with PostgreSQL support.
 - GitHub Actions CI runs Django checks, migration consistency checks and tests.
 
 ## Quick start
@@ -415,3 +437,35 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
+
+
+## Fatura yönetimi
+
+Satış kayıtları, bir veya birden fazla satış seçilerek faturaya dönüştürülebilir. Fatura oluşturulurken ürün adı, miktar, birim fiyat ve satır toplamı fatura satırlarına kopyalanır; böylece satış kaydı sonradan değiştirilmese bile belge geçmişi korunur.
+
+- `POST /api/invoices/`: müşteri bilgileri ve `sale_ids` listesiyle fatura oluşturur.
+- `GET /api/invoices/` ve `GET /api/invoices/{id}/`: fatura listesini ve ayrıntısını döndürür.
+- `GET /api/invoices/{id}/pdf/`: PDF çıktısı üretir (oturum/JWT gerektirir).
+- `POST /api/invoices/{id}/cancel/`: faturayı iptal durumuna alır.
+- Aynı satış ikinci kez faturalanamaz.
+- Faturalanmış satış kaydı değiştirilemez veya silinemez.
+- Fatura iptali satış/stok hareketini otomatik geri almaz; bu işlem ayrı bir iade/ters kayıt sürecidir.
+
+Örnek istek:
+
+```http
+POST /api/invoices/
+Authorization: Bearer <access-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "customer_name": "Örnek Müşteri",
+  "tax_number": "1234567890",
+  "customer_address": "Ankara",
+  "sale_ids": [12, 13]
+}
+```
+
+Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv entegrasyonu veya mevzuata uygun resmi belge gönderimi değildir. Resmi kullanım öncesinde mali müşavir ve GİB entegrasyon gereksinimleri ayrıca ele alınmalıdır.
