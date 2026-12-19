@@ -255,6 +255,15 @@ class InvoicePDFView(APIView):
             ("PADDING", (0,0), (-1,-1), 7),
         ]))
         story.append(table)
+        paid_total = invoice.payments.aggregate(total=Sum("amount"))["total"] or 0
+        returned_total = invoice.lines.aggregate(total=Sum("returns__return_total"))["total"] or 0
+        outstanding_total = max(0, invoice.total_amount - paid_total - returned_total) if invoice.status == Invoice.Status.ISSUED else 0
+        story.extend([
+            Spacer(1, 5*mm),
+            Paragraph(f"<b>Tahsil edilen:</b> {paid_total:.2f} TL", styles["Normal"]),
+            Paragraph(f"<b>İade tutarı:</b> {returned_total:.2f} TL", styles["Normal"]),
+            Paragraph(f"<b>Kalan bakiye:</b> {outstanding_total:.2f} TL", styles["Normal"]),
+        ])
         if invoice.status == Invoice.Status.CANCELLED:
             story.extend([Spacer(1, 8*mm), Paragraph("<b>İPTAL EDİLMİŞTİR</b>", styles["Heading2"])])
         document.build(story)
