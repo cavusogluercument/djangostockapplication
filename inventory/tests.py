@@ -160,3 +160,54 @@ class InventoryTests(TestCase):
   self.assertContains(response,"categoryForm")
   self.assertContains(response,"brandForm")
   self.assertContains(response,"firmForm")
+
+
+class InvoiceTests(TestCase):
+ def setUp(self):
+  self.user=get_user_model().objects.create_user(username="invoice-manager",password="Strong-test-pass-123")
+  self.user.groups.add(Group.objects.create(name="InventoryManager"))
+  self.category=Category.objects.create(name="Invoice category")
+  self.brand=Brand.objects.create(name="Invoice brand")
+  self.product=Product.objects.create(name="Snapshot keyboard",category=self.category,brand=self.brand,stock=10)
+  self.sale=Sale.objects.create(user=self.user,product=self.product,quantity=2,price=Decimal("125.50"))
+  self.client=APIClient()
+  self.client.force_authenticate(self.user)
+
+ def test_invoice_creation_snapshots_sale_and_prevents_duplicate_billing(self):
+  response=self.client.post("/api/invoices/",{
+   "customer_name":"Example Customer","tax_number":"1234567890",
+   "customer_address":"Ankara","sale_ids":[self.sale.pk]
+  },format="json")
+  self.assertEqual(response.status_code,201,response.data)
+  self.assertTrue(response.data["invoice_number"].startswith("STK-"))
+  self.assertEqual(Decimal(response.data["total_amount"]),Decimal("251.00"))
+  self.assertEqual(response.data["lines"][0]["product_name"],"Snapshot keyboard")
+  duplicate=self.client.post("/api/invoices/",{
+   "customer_name":"Another Customer","sale_ids":[self.sale.pk]
+  },format="json")
+  self.assertEqual(duplicate.status_code,400)
+
+ def test_invoice_pdf_and_cancellation(self):
+  created=self.client.post("/api/invoices/",{
+   "customer_name":"PDF Customer","sale_ids":[self.sale.pk]
+  },format="json")
+  self.assertEqual(created.status_code,201,created.data)
+  invoice_id=created.data["id"]
+  pdf=self.client.get(f"/api/invoices/{invoice_id}/pdf/")
+  self.assertEqual(pdf.status_code,200)
+  self.assertEqual(pdf["Content-Type"],"application/pdf")
+  self.assertTrue(pdf.content.startswith(b"%PDF"))
+  cancelled=self.client.post(f"/api/invoices/{invoice_id}/cancel/")
+  self.assertEqual(cancelled.status_code,200,cancelled.data)
+  self.assertEqual(cancelled.data["status"],"cancelled")
+  self.assertIsNotNone(cancelled.data["cancelled_at"])
+
+ def test_invoiced_sale_cannot_be_updated_or_deleted(self):
+  created=self.client.post("/api/invoices/",{
+   "customer_name":"Locked Customer","sale_ids":[self.sale.pk]
+  },format="json")
+  self.assertEqual(created.status_code,201,created.data)
+  update=self.client.patch(f"/api/sales/{self.sale.pk}/",{"quantity":3},format="json")
+  self.assertEqual(update.status_code,400)
+  delete=self.client.delete(f"/api/sales/{self.sale.pk}/")
+  self.assertEqual(delete.status_code,400)
