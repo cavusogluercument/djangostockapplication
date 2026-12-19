@@ -4,12 +4,12 @@ class InventoryRolePermission(BasePermission):
     """Read access is public; write access is granted by inventory role."""
 
     role_map = {
-        "categories": {"InventoryManager"},
-        "brands": {"InventoryManager"},
-        "firms": {"InventoryManager"},
-        "products": {"InventoryManager", "WarehouseStaff"},
-        "purchases": {"InventoryManager", "WarehouseStaff"},
-        "sales": {"InventoryManager", "SalesStaff"},
+        "category": {"InventoryManager"},
+        "brand": {"InventoryManager"},
+        "firm": {"InventoryManager"},
+        "product": {"InventoryManager", "WarehouseStaff"},
+        "purchase": {"InventoryManager", "WarehouseStaff"},
+        "sale": {"InventoryManager", "SalesStaff"},
     }
 
     def has_permission(self, request, view):
@@ -20,5 +20,7 @@ class InventoryRolePermission(BasePermission):
             return False
         if user.is_staff or user.is_superuser:
             return True
-        allowed_groups = self.role_map.get(getattr(view, "basename", ""), set())
+        resource = getattr(getattr(view, "queryset", None), "model", None)
+        resource_name = resource._meta.model_name if resource else ""
+        allowed_groups = self.role_map.get(resource_name, set())
         return user.groups.filter(name__in=allowed_groups).exists()
