@@ -128,4 +128,7 @@ class InventoryTests(TestCase):
   response=self.client.get("/dashboard/")
   self.assertEqual(response.status_code,200)
   self.assertContains(response,"Yönetim Paneli")
-  self.assertContains(response,"dashboard.js")\n  self.assertContains(response,"productForm")\n  self.assertContains(response,"purchaseForm")\n  self.assertContains(response,"saleForm")
+  self.assertContains(response,"dashboard.js")
+  self.assertContains(response,"productForm")
+  self.assertContains(response,"purchaseForm")
+  self.assertContains(response,"saleForm")
