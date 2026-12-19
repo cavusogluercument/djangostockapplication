@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
 from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn
@@ -113,6 +114,7 @@ class InvoiceLineSerializer(serializers.ModelSerializer):
 
 
 class InvoiceSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(required=False, allow_blank=True, max_length=180)
     sale_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), write_only=True, allow_empty=False)
     lines = InvoiceLineSerializer(many=True, read_only=True)
     customer = serializers.PrimaryKeyRelatedField(queryset=Customer.objects.all(), allow_null=True, required=False)
@@ -164,6 +166,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             validated_data["customer_name"] = customer.name
             validated_data["tax_number"] = validated_data.get("tax_number") or customer.tax_number
             validated_data["customer_address"] = validated_data.get("customer_address") or customer.address
+        if not validated_data.get("customer_name"):
+            raise serializers.ValidationError({"customer_name": "Müşteri adı zorunludur."})
         invoice = Invoice.objects.create(created_by=self.context["request"].user, **validated_data)
         InvoiceLine.objects.bulk_create([
             InvoiceLine(invoice=invoice, sale=sale, product_name=sale.product.name,
@@ -244,6 +248,7 @@ class SalesReturnSerializer(serializers.ModelSerializer):
         product = Product.objects.select_for_update().get(pk=sale.product_id)
         product.stock += quantity
         product.save(update_fields=["stock", "updated"])
+        validated_data.pop("sale", None)
         return SalesReturn.objects.create(
             sale=sale, invoice_line=invoice_line, product_name=sale.product.name,
             quantity=quantity, unit_price=unit_price, return_total=unit_price * quantity,
