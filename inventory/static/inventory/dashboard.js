@@ -136,9 +136,9 @@
     return items;
   }
   async function loadOptions() {
-    const [categories,brands,firms,products,sales]=await Promise.all([
+    const [categories,brands,firms,products,sales,customers,invoices]=await Promise.all([
       fetchAllPages("/api/categories/"),fetchAllPages("/api/brands/"),
-      fetchAllPages("/api/firms/"),fetchAllPages("/api/products/"),fetchAllPages("/api/sales/")
+      fetchAllPages("/api/firms/"),fetchAllPages("/api/products/"),fetchAllPages("/api/sales/"),fetchAllPages("/api/customers/"),fetchAllPages("/api/invoices/")
     ]);
     const fill=(id,items,label)=>{const select=$(id);select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=label;select.append(first);items.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.append(option);});};
     fill("newProductCategory",categories,"Kategori seçin");
@@ -148,6 +148,9 @@
     fill("saleProduct",products,"Ürün seçin");
     const invoiceSales=$("invoiceSales");invoiceSales.replaceChildren();
     sales.filter(item=>!item.is_invoiced).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=`#${item.id} · ${item.product_name} · ${number(item.quantity)} adet · ${money(item.price_total)}`;invoiceSales.append(option);});
+    const customerSelect=$("invoiceCustomerSelect");customerSelect.replaceChildren();const customerPlaceholder=document.createElement("option");customerPlaceholder.value="";customerPlaceholder.textContent="Müşteri seçin (isteğe bağlı)";customerSelect.append(customerPlaceholder);customers.forEach(customer=>{const option=document.createElement("option");option.value=customer.id;option.textContent=customer.name;customerSelect.append(option);});
+    const paymentSelect=$("paymentInvoice");paymentSelect.replaceChildren();const paymentPlaceholder=document.createElement("option");paymentPlaceholder.value="";paymentPlaceholder.textContent="Açık fatura seçin";paymentSelect.append(paymentPlaceholder);invoices.filter(invoice=>invoice.status==="issued" && Number(invoice.outstanding_amount)>0).forEach(invoice=>{const option=document.createElement("option");option.value=invoice.id;option.textContent=invoice.invoice_number+" · "+invoice.customer_name+" · Kalan "+money(invoice.outstanding_amount);paymentSelect.append(option);});
+    const returnSelect=$("returnSale");returnSelect.replaceChildren();const returnPlaceholder=document.createElement("option");returnPlaceholder.value="";returnPlaceholder.textContent="İade edilecek satışı seçin";returnSelect.append(returnPlaceholder);sales.filter(item=>Number(item.quantity)>Number(item.returned_quantity||0)).forEach(item=>{const remaining=Number(item.quantity)-Number(item.returned_quantity||0);const option=document.createElement("option");option.value=item.id;option.dataset.remaining=remaining;option.textContent="#"+item.id+" · "+item.product_name+" · İade edilebilir "+remaining+" adet";returnSelect.append(option);});
   }
   function formMessage(id,message,isError=false) {
     const el=$(id);el.textContent=message;el.classList.toggle("is-error",isError);el.classList.toggle("is-success",!isError);
@@ -194,7 +197,7 @@
       const card=document.createElement("div");card.className="invoice-item";
       const details=document.createElement("div");
       const title=document.createElement("strong");title.textContent=invoice.invoice_number+" · "+invoice.customer_name;
-      const meta=document.createElement("small");meta.textContent=new Date(invoice.issued_at).toLocaleString("tr-TR")+" · "+invoice.lines.length+" kalem · "+money(invoice.total_amount);
+      const meta=document.createElement("small");meta.textContent=new Date(invoice.issued_at).toLocaleString("tr-TR")+" · "+invoice.lines.length+" kalem · Toplam "+money(invoice.total_amount)+" · Kalan "+money(invoice.outstanding_amount);
       const status=document.createElement("span");status.className="invoice-status "+(invoice.status==="cancelled"?"is-cancelled":"");status.textContent=invoice.status==="cancelled"?"İptal edildi":"Düzenlendi";
       details.append(title,meta,status);card.append(details);
       const actions=document.createElement("div");actions.className="invoice-actions";
@@ -206,6 +209,27 @@
         cancel.addEventListener("click",()=>cancelInvoice(invoice.id));actions.append(cancel);
       }
       card.append(actions);list.append(card);
+    });
+  }
+  async function loadCustomers() {
+    const response=await api("/api/customers/");
+    const data=await response.json();
+    const customers=data.results||data;
+    const list=$("customerList");list.replaceChildren();
+    if(!customers.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="Henüz müşteri kaydı yok.";list.append(empty);return;}
+    customers.forEach(customer=>{
+      const card=document.createElement("div");card.className="invoice-item";
+      const details=document.createElement("div");
+      const title=document.createElement("strong");title.textContent=customer.name;
+      const meta=document.createElement("small");meta.textContent=(customer.phone||"Telefon yok")+" · "+customer.invoice_count+" açık fatura";
+      const balance=document.createElement("span");balance.className="invoice-status";balance.textContent="Bakiye: "+money(customer.balance);
+      details.append(title,meta,balance);card.append(details);
+      const statement=document.createElement("button");statement.type="button";statement.className="btn btn-light btn-small";statement.textContent="Ekstre";
+      statement.addEventListener("click",async()=>{
+        try{const response=await api("/api/customers/"+customer.id+"/statement/");const data=await response.json();const summary=document.createElement("small");summary.className="customer-statement";summary.textContent=data.invoices.length+" fatura · "+data.payments.length+" tahsilat · "+data.returns.length+" iade · Güncel bakiye "+money(data.balance);const old=card.querySelector(".customer-statement");if(old)old.remove();details.append(summary);}
+        catch(error){$("pageError").textContent=error.message;$("pageError").classList.remove("hidden");}
+      });
+      card.append(statement);list.append(card);
     });
   }
   async function downloadInvoice(id,numberText) {
@@ -260,10 +284,27 @@
     const saleIds=Array.from($("invoiceSales").selectedOptions).map(option=>Number(option.value));
     if(!saleIds.length){formMessage("invoiceFormMessage","En az bir satış seçin.",true);return;}
     button.disabled=true;
-    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions()]);}
+    try{await api("/api/invoices/",{method:"POST",body:JSON.stringify({customer:$("invoiceCustomerSelect").value?Number($("invoiceCustomerSelect").value):null,customer_name:$("invoiceCustomer").value.trim(),tax_number:$("invoiceTaxNumber").value.trim(),customer_address:$("invoiceAddress").value.trim(),sale_ids:saleIds})});form.reset();formMessage("invoiceFormMessage","Fatura oluşturuldu.");await Promise.all([loadInvoices(),loadOptions()]);}
     catch(error){formMessage("invoiceFormMessage",error.message,true);}
     finally{button.disabled=false;}
   });
+  $("customerForm").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");button.disabled=true;
+    try{await api("/api/customers/",{method:"POST",body:JSON.stringify({name:$("customerName").value.trim(),tax_number:$("customerTax").value.trim(),phone:$("customerPhone").value.trim(),email:$("customerEmail").value.trim(),address:$("customerAddress").value.trim()})});form.reset();formMessage("customerFormMessage","Müşteri kaydedildi.");await Promise.all([loadCustomers(),loadOptions()]);}
+    catch(error){formMessage("customerFormMessage",error.message,true);}finally{button.disabled=false;}
+  });
+  $("paymentForm").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");button.disabled=true;
+    try{await api("/api/payments/",{method:"POST",body:JSON.stringify({invoice:Number($("paymentInvoice").value),amount:$("paymentAmount").value,method:$("paymentMethod").value,reference:$("paymentReference").value.trim()})});form.reset();formMessage("paymentFormMessage","Tahsilat kaydedildi.");await Promise.all([loadInvoices(),loadCustomers(),loadOptions()]);}
+    catch(error){formMessage("paymentFormMessage",error.message,true);}finally{button.disabled=false;}
+  });
+  $("returnSale").addEventListener("change",()=>{const selected=$("returnSale").selectedOptions[0];$("returnQuantity").max=selected?.dataset.remaining||"";});
+  $("returnForm").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector("button[type=submit]");button.disabled=true;
+    try{await api("/api/returns/",{method:"POST",body:JSON.stringify({sale_id:Number($("returnSale").value),quantity:Number($("returnQuantity").value),reason:$("returnReason").value.trim()})});form.reset();formMessage("returnFormMessage","İade kaydedildi; stok ve cari bakiye güncellendi.");await Promise.all([loadAll(),loadActivity(),loadCustomers(),loadInvoices(),loadOptions()]);}
+    catch(error){formMessage("returnFormMessage",error.message,true);}finally{button.disabled=false;}
+  });
+  $("customerRefresh").addEventListener("click",loadCustomers);
   $("categoryForm").addEventListener("submit",event=>submitJsonForm(event,"/api/categories/",{name:$("categoryName").value.trim()},"categoryMessage","Kategori eklendi."));
   $("brandForm").addEventListener("submit",event=>submitJsonForm(event,"/api/brands/",{name:$("brandName").value.trim()},"brandMessage","Marka eklendi."));
   $("firmForm").addEventListener("submit",event=>submitJsonForm(event,"/api/firms/",{name:$("firmName").value.trim(),phone:$("firmPhone").value.trim()},"firmMessage","Tedarikçi eklendi."));
@@ -283,6 +324,6 @@
     catch(error){$("pageError").textContent=error.message;$("pageError").classList.remove("hidden");}
   });
   window.addEventListener("resize",()=>{if(!$("dashboardPanel").classList.contains("hidden"))loadAnalytics().catch(()=>{});});
-  if(access){showDashboard();Promise.all([loadAll(),loadOptions(),loadActivity()]).catch(error=>{clearSession();$("loginError").textContent=error.message;});}
+  if(access){showDashboard();Promise.all([loadAll(),loadOptions(),loadActivity(),loadInvoices(),loadCustomers()]).catch(error=>{clearSession();$("loginError").textContent=error.message;});}
   else showLogin();
 })();
