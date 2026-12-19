@@ -278,3 +278,17 @@ class CustomerFinanceAndReturnTests(TestCase):
   self.assertEqual(len(response.data["invoices"]),1)
   self.assertEqual(len(response.data["payments"]),1)
   self.assertEqual(Decimal(response.data["balance"]),Decimal("175.00"))
+
+
+ def test_customer_credit_is_preserved_and_invoice_with_movements_cannot_be_cancelled(self):
+  self.client.post("/api/payments/",{
+   "invoice":self.invoice_id,"amount":"200.00","method":"cash"
+  },format="json")
+  returned=self.client.post("/api/returns/",{
+   "sale_id":self.sale_id,"quantity":1,"reason":"İade"
+  },format="json")
+  self.assertEqual(returned.status_code,201,returned.data)
+  customer=self.client.get(f"/api/customers/{self.customer.pk}/")
+  self.assertEqual(Decimal(customer.data["balance"]),Decimal("-100.00"))
+  cancelled=self.client.post(f"/api/invoices/{self.invoice_id}/cancel/")
+  self.assertEqual(cancelled.status_code,400)
