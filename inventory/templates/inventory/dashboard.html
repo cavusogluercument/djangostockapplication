@@ -93,6 +93,47 @@
             <div><h4>Son Satışlar</h4><div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>ADET</th><th>TOPLAM</th><th>TARİH</th><th>İŞLEM</th></tr></thead><tbody id="saleRows"><tr><td colspan="5" class="muted">Yükleniyor…</td></tr></tbody></table></div></div>
           </div>
         </article>
+        <section class="customer-finance-layout">
+          <article class="panel finance-panel">
+            <div class="panel-heading"><div><h3>Müşteri Kartı</h3><p>Cari hesap oluşturun ve bakiyeleri takip edin.</p></div></div>
+            <form id="customerForm" class="operation-form">
+              <label>Ad / Unvan<input id="customerName" required maxlength="180" placeholder="Müşteri veya şirket adı"></label>
+              <label>Vergi / T.C. No<input id="customerTax" maxlength="40" placeholder="İsteğe bağlı"></label>
+              <label>Telefon<input id="customerPhone" maxlength="40" placeholder="Telefon"></label>
+              <label>E-posta<input id="customerEmail" type="email" maxlength="254" placeholder="E-posta"></label>
+              <label>Adres<textarea id="customerAddress" rows="2" placeholder="Adres"></textarea></label>
+              <button class="btn btn-primary" type="submit">Müşteri Kaydet</button>
+              <div id="customerFormMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+          <article class="panel finance-panel">
+            <div class="panel-heading"><div><h3>Cari Hesaplar</h3><p>Açık fatura bakiyeleri ve müşteri ekstreleri.</p></div><button id="customerRefresh" class="btn btn-light btn-small">↻ Yenile</button></div>
+            <div id="customerList" class="invoice-list"><div class="muted">Müşteriler yükleniyor…</div></div>
+          </article>
+        </section>
+        <section class="customer-finance-layout">
+          <article class="panel finance-panel">
+            <div class="panel-heading"><div><h3>Tahsilat Kaydı</h3><p>Faturaya kısmi veya tam ödeme işleyin.</p></div></div>
+            <form id="paymentForm" class="operation-form">
+              <label>Açık fatura<select id="paymentInvoice" required></select></label>
+              <label>Tahsilat tutarı<input id="paymentAmount" type="number" min="0.01" step="0.01" required></label>
+              <label>Ödeme yöntemi<select id="paymentMethod"><option value="cash">Nakit</option><option value="bank_transfer">Havale / EFT</option><option value="card">Kredi kartı</option><option value="other">Diğer</option></select></label>
+              <label>Referans / açıklama<input id="paymentReference" maxlength="120" placeholder="Dekont / işlem no"></label>
+              <button class="btn btn-primary" type="submit">Tahsilatı Kaydet</button>
+              <div id="paymentFormMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+          <article class="panel finance-panel">
+            <div class="panel-heading"><div><h3>Ürün İadesi</h3><p>İade edilen miktar stoğa geri eklenir.</p></div></div>
+            <form id="returnForm" class="operation-form">
+              <label>Satış kaydı<select id="returnSale" required></select></label>
+              <label>İade adedi<input id="returnQuantity" type="number" min="1" step="1" required></label>
+              <label>İade nedeni<input id="returnReason" maxlength="500" placeholder="İsteğe bağlı"></label>
+              <button class="btn btn-primary" type="submit">İadeyi Kaydet</button>
+              <div id="returnFormMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+        </section>
         <section id="invoices" class="invoice-layout">
           <article class="panel invoice-create-panel">
             <div class="panel-heading"><div><h3>Yeni Fatura</h3><p>Faturalanmamış satışları seçerek belge oluşturun.</p></div></div>
