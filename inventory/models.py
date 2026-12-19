@@ -110,3 +110,56 @@ class InvoiceLine(models.Model):
 
     def __str__(self):
         return f"{self.product_name} x {self.quantity}"
+
+
+class Customer(Stamp):
+    name = models.CharField(max_length=180)
+    tax_number = models.CharField(max_length=40, blank=True)
+    phone = models.CharField(max_length=40, blank=True)
+    email = models.EmailField(blank=True)
+    address = models.TextField(blank=True)
+    notes = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return self.name
+
+
+class Payment(Stamp):
+    class Method(models.TextChoices):
+        CASH = "cash", "Nakit"
+        BANK_TRANSFER = "bank_transfer", "Havale / EFT"
+        CARD = "card", "Kredi kartı"
+        OTHER = "other", "Diğer"
+
+    invoice = models.ForeignKey(Invoice, related_name="payments", on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    method = models.CharField(max_length=20, choices=Method.choices, default=Method.CASH)
+    reference = models.CharField(max_length=120, blank=True)
+    note = models.CharField(max_length=500, blank=True)
+    received_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="received_payments", on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-created", "-id"]
+
+    def __str__(self):
+        return f"{self.invoice.invoice_number} · {self.amount}"
+
+
+class SalesReturn(Stamp):
+    sale = models.ForeignKey(Sale, related_name="returns", on_delete=models.PROTECT)
+    invoice_line = models.ForeignKey(InvoiceLine, related_name="returns", null=True, blank=True, on_delete=models.PROTECT)
+    product_name = models.CharField(max_length=180)
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    return_total = models.DecimalField(max_digits=14, decimal_places=2)
+    reason = models.CharField(max_length=500, blank=True)
+    processed_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="processed_returns", on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-created", "-id"]
+
+    def __str__(self):
+        return f"{self.product_name} · {self.quantity} adet"
