@@ -97,3 +97,53 @@ class SaleSerializer(StockSerializer):
   locked[obj.product_id].stock-=obj.quantity
   for p in locked.values(): p.save(update_fields=["stock","updated"])
   return obj
+
+
+from .models import Invoice, InvoiceLine
+
+class InvoiceLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InvoiceLine
+        fields = ["id", "sale", "product_name", "quantity", "unit_price", "line_total"]
+        read_only_fields = fields
+
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    sale_ids = serializers.ListField(child=serializers.IntegerField(min_value=1), write_only=True, allow_empty=False)
+    lines = InvoiceLineSerializer(many=True, read_only=True)
+    total_amount = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
+    created_by = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = ["id", "invoice_number", "customer_name", "tax_number", "customer_address",
+                  "status", "issued_at", "cancelled_at", "created_by", "sale_ids", "lines", "total_amount"]
+        read_only_fields = ["invoice_number", "status", "issued_at", "cancelled_at", "created_by"]
+
+    def validate_sale_ids(self, value):
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError("Aynı satış faturaya birden fazla eklenemez.")
+        sales = list(Sale.objects.filter(pk__in=value).select_related("product", "product__category", "product__brand"))
+        if len(sales) != len(value):
+            raise serializers.ValidationError("Satış kayıtlarından biri bulunamadı.")
+        existing = set(InvoiceLine.objects.filter(sale_id__in=value).values_list("sale_id", flat=True))
+        if existing:
+            raise serializers.ValidationError(f"Bu satışlar daha önce faturalanmış: {sorted(existing)}")
+        return value
+
+    @transaction.atomic
+    def create(self, validated_data):
+        sale_ids = validated_data.pop("sale_ids")
+        locked_sales = list(Sale.objects.select_for_update().filter(pk__in=sale_ids).select_related("product").order_by("pk"))
+        if len(locked_sales) != len(sale_ids):
+            raise serializers.ValidationError({"sale_ids": "Satış kayıtlarından biri artık mevcut değil."})
+        already_invoiced = set(InvoiceLine.objects.filter(sale_id__in=sale_ids).values_list("sale_id", flat=True))
+        if already_invoiced:
+            raise serializers.ValidationError({"sale_ids": f"Bu satışlar daha önce faturalanmış: {sorted(already_invoiced)}"})
+        invoice = Invoice.objects.create(created_by=self.context["request"].user, **validated_data)
+        InvoiceLine.objects.bulk_create([
+            InvoiceLine(invoice=invoice, sale=sale, product_name=sale.product.name,
+                        quantity=sale.quantity, unit_price=sale.price, line_total=sale.price_total)
+            for sale in locked_sales
+        ])
+        return invoice
