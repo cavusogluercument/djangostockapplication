@@ -100,12 +100,22 @@ Uygulama adresleri:
 
 ## Web yönetim paneli\n\nUygulamayı çalıştırdıktan sonra `http://127.0.0.1:8000/dashboard/` adresini açın. Django kullanıcı adı ve şifrenizle JWT üzerinden giriş yapın. Panel; stok ve ürün özetlerini, düşük stok uyarılarını, tarih aralığına göre satış grafiğini ve ürün listesini gösterir. Ürün araması ve CSV stok raporu indirme panelden kullanılabilir. Arayüz mobil ekranlara uyumludur.\n\n## Kimlik doğrulama ve yetkilendirme
 
-Varsayılan API izin politikası `IsAuthenticatedOrReadOnly` şeklindedir.
+API okuma endpoint'leri herkese açıktır. Yazma işlemleri kullanıcı gruplarıyla sınırlandırılmıştır. Yönetici (staff/superuser) tüm işlemleri yapabilir.
 
-| Kullanıcı | GET / HEAD / OPTIONS | POST / PUT / PATCH / DELETE |
-|---|---:|---:|
-| Giriş yapmamış | İzin verilir | Reddedilir |
-| Giriş yapmış | İzin verilir | İzin verilir |
+| Django grubu | Kategori / marka / tedarikçi | Ürün | Alış | Satış |
+|---|---:|---:|---:|---:|
+| `InventoryManager` | Tam yetki | Tam yetki | Tam yetki | Tam yetki |
+| `WarehouseStaff` | Okuma | Yazma | Yazma | Okuma |
+| `SalesStaff` | Okuma | Okuma | Okuma | Yazma |
+| Diğer kullanıcılar | Okuma | Okuma | Okuma | Okuma |
+
+Grup ve kullanıcı eşleştirmesini Django Admin üzerinden **Authentication and Authorization → Groups** bölümünden yapabilirsiniz. Grup adları büyük/küçük harfe duyarlıdır ve yukarıdaki şekilde oluşturulmalıdır.
+
+Yeni grupları komut satırından oluşturmak için:
+
+```bash
+python manage.py shell -c "from django.contrib.auth.models import Group; [Group.objects.get_or_create(name=n) for n in ['InventoryManager','WarehouseStaff','SalesStaff']]"
+```
 
 JWT, Session ve Basic Authentication etkin durumdadır. API istemcileri için önerilen yöntem JWT'dir. Token almak için:
 
