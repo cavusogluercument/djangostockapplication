@@ -49,7 +49,7 @@ class PurchaseSerializer(StockSerializer):
  firm_name=serializers.CharField(source="firm.name",read_only=True)
  class Meta(StockSerializer.Meta):
   model=Purchase
-  fields=StockSerializer.Meta.fields+["firm"]
+  fields=StockSerializer.Meta.fields+["firm","firm_name"]
  @transaction.atomic
  def create(self,data):
   from .models import Product
