@@ -4,6 +4,17 @@ import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
+def backfill_sale_costs(apps, schema_editor):
+    Sale = apps.get_model("inventory", "Sale")
+    Purchase = apps.get_model("inventory", "Purchase")
+    for sale in Sale.objects.all().iterator():
+        purchases = Purchase.objects.filter(product_id=sale.product_id, created__lte=sale.created)
+        totals = purchases.aggregate(quantity=models.Sum("quantity"), value=models.Sum("price_total"))
+        if totals["quantity"]:
+            sale.unit_cost = (totals["value"] / totals["quantity"]).quantize(decimal.Decimal("0.01"))
+            sale.save(update_fields=["unit_cost"])
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("inventory", "0004_customer_payment_salesreturn"),
@@ -16,6 +27,7 @@ class Migration(migrations.Migration):
             name="unit_cost",
             field=models.DecimalField(decimal_places=2, default=decimal.Decimal("0.00"), editable=False, max_digits=12),
         ),
+        migrations.RunPython(backfill_sale_costs, migrations.RunPython.noop),
         migrations.CreateModel(
             name="Expense",
             fields=[
