@@ -87,3 +87,16 @@ class InventoryTests(TestCase):
   self.assertEqual(response.data["total_products"],1)
   self.assertEqual(response.data["total_stock"],0)
   self.assertEqual(response.data["low_stock_count"],1)
+
+ def test_stock_csv_export_requires_authentication_and_returns_rows(self):
+  response=self.client.get("/api/reports/stock.csv/")
+  self.assertEqual(response.status_code,401)
+  self.client.force_authenticate(self.user)
+  self.product.stock=9
+  self.product.save()
+  response=self.client.get("/api/reports/stock.csv/")
+  self.assertEqual(response.status_code,200)
+  self.assertTrue(response["Content-Disposition"].startswith("attachment;"))
+  rows=list(__import__("csv").reader(response.content.decode("utf-8-sig").splitlines()))
+  self.assertEqual(rows[0],["ID","Product","Category","Brand","Stock"])
+  self.assertEqual(rows[1][1:],["Widget","Electronics","Acme","9"])
