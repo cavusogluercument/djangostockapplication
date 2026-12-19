@@ -243,7 +243,7 @@ class InvoicePDFView(APIView):
         for line in invoice.lines.all():
             rows.append([Paragraph(escape(line.product_name), styles["Normal"]), str(line.quantity), f"{line.unit_price:.2f} TL", f"{line.line_total:.2f} TL"])
         rows.append(["", "", "GENEL TOPLAM", f"{invoice.total_amount:.2f} TL"])
-        table = Table(rows, colWidths=[83*mm, 18*mm, 38*mm, 38*mm], repeatRows=1)
+        table = Table(rows, colWidths=[80*mm, 18*mm, 38*mm, 38*mm], repeatRows=1)
         table.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#24324a")),
             ("TEXTCOLOR", (0,0), (-1,0), colors.white),
