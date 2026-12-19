@@ -139,8 +139,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Invoice
-        fields = ["id", "invoice_number", "customer_name", "tax_number", "customer_address",
-                  "status", "issued_at", "cancelled_at", "created_by", "sale_ids", "lines", "total_amount"]
+        fields = ["id", "invoice_number", "customer", "customer_name", "tax_number", "customer_address",
+                  "status", "issued_at", "cancelled_at", "created_by", "sale_ids", "lines", "total_amount",
+                  "paid_amount", "returned_amount", "outstanding_amount"]
         read_only_fields = ["invoice_number", "status", "issued_at", "cancelled_at", "created_by"]
 
     def validate_sale_ids(self, value):
