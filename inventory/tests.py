@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
 from rest_framework.test import APIClient
-from .models import Brand,Category,Firm,Product,Purchase,Sale
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn
 class InventoryTests(TestCase):
  def setUp(self):
   self.user=get_user_model().objects.create_user(username="tester",password="Strong-test-pass-123")
@@ -213,3 +213,68 @@ class InvoiceTests(TestCase):
   self.assertEqual(update.status_code,400)
   delete=self.client.delete(f"/api/sales/{self.sale.pk}/")
   self.assertEqual(delete.status_code,400)
+
+
+class CustomerFinanceAndReturnTests(TestCase):
+ def setUp(self):
+  self.user=get_user_model().objects.create_user(username="finance-manager",password="Strong-test-pass-123")
+  self.user.groups.add(Group.objects.create(name="InventoryManager"))
+  self.category=Category.objects.create(name="Finance category")
+  self.brand=Brand.objects.create(name="Finance brand")
+  self.product=Product.objects.create(name="Returnable item",category=self.category,brand=self.brand,stock=10)
+  self.customer=Customer.objects.create(name="Example Customer",tax_number="1234567890",phone="5550000000")
+  self.client=APIClient()
+  self.client.force_authenticate(self.user)
+  sale_response=self.client.post("/api/sales/",{"product":self.product.pk,"quantity":2,"price":"100.00"},format="json")
+  self.assertEqual(sale_response.status_code,201,sale_response.data)
+  self.sale_id=sale_response.data["id"]
+  invoice_response=self.client.post("/api/invoices/",{
+   "customer":self.customer.pk,"sale_ids":[self.sale_id]
+  },format="json")
+  self.assertEqual(invoice_response.status_code,201,invoice_response.data)
+  self.invoice_id=invoice_response.data["id"]
+
+ def test_customer_invoice_partial_payment_and_balance(self):
+  response=self.client.post("/api/payments/",{
+   "invoice":self.invoice_id,"amount":"50.00","method":"cash","reference":"POS-01"
+  },format="json")
+  self.assertEqual(response.status_code,201,response.data)
+  invoice=self.client.get(f"/api/invoices/{self.invoice_id}/")
+  self.assertEqual(Decimal(invoice.data["paid_amount"]),Decimal("50.00"))
+  self.assertEqual(Decimal(invoice.data["outstanding_amount"]),Decimal("150.00"))
+  customer=self.client.get(f"/api/customers/{self.customer.pk}/")
+  self.assertEqual(Decimal(customer.data["balance"]),Decimal("150.00"))
+  excessive=self.client.post("/api/payments/",{
+   "invoice":self.invoice_id,"amount":"151.00","method":"card"
+  },format="json")
+  self.assertEqual(excessive.status_code,400)
+
+ def test_partial_return_restores_stock_and_reduces_customer_balance(self):
+  response=self.client.post("/api/returns/",{
+   "sale_id":self.sale_id,"quantity":1,"reason":"Ürün açılmamış"
+  },format="json")
+  self.assertEqual(response.status_code,201,response.data)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,9)
+  self.assertEqual(Decimal(response.data["return_total"]),Decimal("100.00"))
+  invoice=self.client.get(f"/api/invoices/{self.invoice_id}/")
+  self.assertEqual(Decimal(invoice.data["returned_amount"]),Decimal("100.00"))
+  self.assertEqual(Decimal(invoice.data["outstanding_amount"]),Decimal("100.00"))
+  customer=self.client.get(f"/api/customers/{self.customer.pk}/")
+  self.assertEqual(Decimal(customer.data["balance"]),Decimal("100.00"))
+  excessive=self.client.post("/api/returns/",{
+   "sale_id":self.sale_id,"quantity":2,"reason":"Fazla iade"
+  },format="json")
+  self.assertEqual(excessive.status_code,400)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,9)
+
+ def test_customer_statement_contains_invoice_and_financial_movements(self):
+  self.client.post("/api/payments/",{
+   "invoice":self.invoice_id,"amount":"25.00","method":"bank_transfer"
+  },format="json")
+  response=self.client.get(f"/api/customers/{self.customer.pk}/statement/")
+  self.assertEqual(response.status_code,200,response.data)
+  self.assertEqual(len(response.data["invoices"]),1)
+  self.assertEqual(len(response.data["payments"]),1)
+  self.assertEqual(Decimal(response.data["balance"]),Decimal("175.00"))
