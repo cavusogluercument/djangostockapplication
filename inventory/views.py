@@ -64,14 +64,14 @@ class SaleViewSet(viewsets.ModelViewSet):
  ordering_fields=["created","price_total","quantity"]
  @transaction.atomic
  def perform_update(self,serializer):
-  if InvoiceLine.objects.filter(sale=serializer.instance).exists():
-   raise ValidationError("Faturalanmış satış değiştirilemez.")
+  if InvoiceLine.objects.filter(sale=serializer.instance).exists() or SalesReturn.objects.filter(sale=serializer.instance).exists():
+   raise ValidationError("Faturalanmış veya iade hareketi bulunan satış değiştirilemez.")
   serializer.save()
  @transaction.atomic
  def perform_destroy(self,obj):
   from .models import Product
-  if InvoiceLine.objects.filter(sale=obj).exists():
-   raise ValidationError("Faturalanmış satış silinemez.")
+  if InvoiceLine.objects.filter(sale=obj).exists() or SalesReturn.objects.filter(sale=obj).exists():
+   raise ValidationError("Faturalanmış veya iade hareketi bulunan satış silinemez.")
   p=Product.objects.select_for_update().get(pk=obj.product_id)
   p.stock+=obj.quantity
   p.save(update_fields=["stock","updated"])
@@ -186,6 +186,8 @@ class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
         invoice = self.get_object()
         if invoice.status == Invoice.Status.CANCELLED:
             raise ValidationError({"status": "Bu fatura zaten iptal edilmiş."})
+        if invoice.payments.exists() or SalesReturn.objects.filter(invoice_line__invoice=invoice).exists():
+            raise ValidationError({"status": "Tahsilat veya iade hareketi bulunan fatura iptal edilemez. Önce ters kayıt süreci uygulanmalıdır."})
         invoice.status = Invoice.Status.CANCELLED
         invoice.cancelled_at = timezone.now()
         invoice.save(update_fields=["status", "cancelled_at", "updated"])
