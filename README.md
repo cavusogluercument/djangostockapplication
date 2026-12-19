@@ -16,6 +16,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - [Örnek istekler](#örnek-istekler)
 - [Stok iş kuralları](#stok-iş-kuralları)
 - [Testler](#testler)
+- [Docker ile çalıştırma](#docker-ile-çalıştırma)
 - [Üretime hazırlık](#üretime-hazırlık)
 
 ## Özellikler
@@ -40,6 +41,8 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 | Django REST Framework | REST API |
 | django-filter | Alan bazlı filtreleme |
 | SQLite | Varsayılan yerel geliştirme veritabanı |
+| PostgreSQL | Docker Compose ve üretim veritabanı seçeneği |
+| Docker Compose | Uygulama ve veritabanını birlikte çalıştırma |
 | Pillow | Yüklenen görseller |
 | GitHub Actions | Sürekli entegrasyon ve test |
 
@@ -290,11 +293,48 @@ djangostockapplication/
 │   ├── admin.py
 │   └── tests.py
 ├── .github/workflows/tests.yml
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── manage.py
 └── requirements.txt
 ```
+
+## Docker ile çalıştırma
+
+Docker Desktop (Windows/macOS) veya Docker Engine + Compose eklentisi gerekir.
+
+1. Depoyu klonlayın ve proje dizinine girin.
+2. Ortam dosyasını oluşturun: Windows PowerShell'de \`Copy-Item .env.example .env\`, macOS/Linux'ta \`cp .env.example .env\`.
+3. \`.env\` içindeki \`SECRET_KEY\`, \`POSTGRES_PASSWORD\` ve \`ALLOWED_HOSTS\` değerlerini kendinize göre değiştirin.
+4. Servisleri başlatın:
+
+\`\`\`bash
+docker compose up --build -d
+\`\`\`
+
+İlk başlatmada web konteyneri migration'ları uygular ve Gunicorn ile uygulamayı başlatır. PostgreSQL healthcheck tamamlanmadan web servisi başlamaz.
+
+- API: http://localhost:8000/api/
+- Admin: http://localhost:8000/admin/
+- JWT token: http://localhost:8000/api/token/
+
+Yönetici hesabı oluşturmak için:
+
+\`\`\`bash
+docker compose exec web python manage.py createsuperuser
+\`\`\`
+
+Logları izlemek ve servisleri durdurmak için:
+
+\`\`\`bash
+docker compose logs -f web
+docker compose down
+\`\`\`
+
+Veritabanı ve medya dosyaları Docker named volume'larında saklanır. \`docker compose down -v\` komutu volume'ları ve içindeki kalıcı verileri de siler; dikkatli kullanın.
 
 ## Üretime hazırlık
 
@@ -325,6 +365,7 @@ Django REST Framework API for inventory, supplier purchases and sales.
 - Totals and user attribution are handled server-side.
 - Search, filtering, ordering, pagination, Django Admin, database migrations and automated tests.
 - JWT access/refresh token authentication and a protected dashboard summary endpoint.
+- Dockerfile and Docker Compose deployment with PostgreSQL support.
 - GitHub Actions CI runs Django checks, migration consistency checks and tests.
 
 ## Quick start
