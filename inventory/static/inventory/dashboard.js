@@ -152,12 +152,13 @@
   }
   async function submitJsonForm(event,endpoint,payload,messageId,successText) {
     event.preventDefault();
-    const button=event.currentTarget.querySelector('button[type="submit"]');
+    const form=event.currentTarget;
+    const button=form.querySelector('button[type="submit"]');
     button.disabled=true;
     try {
       const response=await api(endpoint,{method:"POST",body:JSON.stringify(payload)});
       await response.json();
-      event.currentTarget.reset();
+      form.reset();
       formMessage(messageId,successText);
       await Promise.all([loadAll(),loadOptions()]);
     } catch(error) { formMessage(messageId,error.message,true); }
