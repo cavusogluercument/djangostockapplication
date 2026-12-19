@@ -2,8 +2,8 @@ from django.db import transaction
 from rest_framework import viewsets
 from .permissions import InventoryRolePermission
 from rest_framework.exceptions import ValidationError
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Invoice,InvoiceLine
-from .serializers import BrandSerializer,CategorySerializer,CategoryProductsSerializer,FirmSerializer,ProductSerializer,PurchaseSerializer,SaleSerializer,CustomerSerializer,PaymentSerializer,SalesReturnSerializer
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Invoice,InvoiceLine,Expense
+from .serializers import BrandSerializer,CategorySerializer,CategoryProductsSerializer,FirmSerializer,ProductSerializer,PurchaseSerializer,SaleSerializer,CustomerSerializer,PaymentSerializer,SalesReturnSerializer,ExpenseSerializer
 
 class CategoryViewSet(viewsets.ModelViewSet):
  queryset=Category.objects.all().prefetch_related("products")
@@ -310,3 +310,95 @@ class SalesReturnViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, Generic
     permission_classes = [InventoryRolePermission]
     filterset_fields = ["sale"]
     ordering_fields = ["created", "return_total"]
+
+
+class ExpenseViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, GenericViewSet):
+    queryset = Expense.objects.select_related("recorded_by").all()
+    serializer_class = ExpenseSerializer
+    permission_classes = [InventoryRolePermission]
+    filterset_fields = ["category", "payment_method"]
+    ordering_fields = ["expense_date", "amount", "created"]
+
+
+class FinancialReportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from decimal import Decimal
+        start_date = request.query_params.get("start_date")
+        end_date = request.query_params.get("end_date")
+        try:
+            if start_date:
+                date.fromisoformat(start_date)
+            if end_date:
+                date.fromisoformat(end_date)
+        except (TypeError, ValueError):
+            raise DRFValidationError({"date": "Tarihleri YYYY-MM-DD biçiminde gönderin."})
+        if start_date and end_date and start_date > end_date:
+            raise DRFValidationError({"date": "start_date, end_date değerinden sonra olamaz."})
+
+        sales = Sale.objects.all()
+        returns = SalesReturn.objects.select_related("sale")
+        expenses = Expense.objects.all()
+        payments = Payment.objects.all()
+        purchases = Purchase.objects.all()
+        invoices = Invoice.objects.filter(status=Invoice.Status.ISSUED)
+
+        if start_date:
+            sales = sales.filter(created__date__gte=start_date)
+            returns = returns.filter(created__date__gte=start_date)
+            expenses = expenses.filter(expense_date__gte=start_date)
+            payments = payments.filter(created__date__gte=start_date)
+            purchases = purchases.filter(created__date__gte=start_date)
+        if end_date:
+            sales = sales.filter(created__date__lte=end_date)
+            returns = returns.filter(created__date__lte=end_date)
+            expenses = expenses.filter(expense_date__lte=end_date)
+            payments = payments.filter(created__date__lte=end_date)
+            purchases = purchases.filter(created__date__lte=end_date)
+
+        gross_sales = sales.aggregate(total=Sum("price_total"))["total"] or Decimal("0.00")
+        sales_return_total = returns.aggregate(total=Sum("return_total"))["total"] or Decimal("0.00")
+        net_revenue = gross_sales - sales_return_total
+
+        sold_cost = sum((item["unit_cost"] * item["quantity"] for item in sales.values("unit_cost", "quantity")), Decimal("0.00"))
+        returned_cost = sum((item["sale__unit_cost"] * item["quantity"] for item in returns.values("sale__unit_cost", "quantity")), Decimal("0.00"))
+        net_cogs = sold_cost - returned_cost
+        gross_profit = net_revenue - net_cogs
+
+        expense_total = expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        operating_profit = gross_profit - expense_total
+        collections = payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        purchase_total = purchases.aggregate(total=Sum("price_total"))["total"] or Decimal("0.00")
+
+        invoice_total = sum((invoice.lines.aggregate(total=Sum("line_total"))["total"] or Decimal("0.00") for invoice in invoices), Decimal("0.00"))
+        paid_total = Payment.objects.filter(invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        return_total = SalesReturn.objects.filter(invoice_line__invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("return_total"))["total"] or Decimal("0.00")
+        accounts_receivable = invoice_total - paid_total - return_total
+
+        expense_breakdown = []
+        grouped = expenses.values("category").annotate(total=Sum("amount")).order_by("-total")
+        labels = dict(Expense.Category.choices)
+        for item in grouped:
+            expense_breakdown.append({
+                "category": item["category"],
+                "label": labels.get(item["category"], item["category"]),
+                "total": item["total"],
+            })
+
+        return Response({
+            "filters": {"start_date": start_date, "end_date": end_date},
+            "gross_sales": gross_sales,
+            "sales_returns": sales_return_total,
+            "net_revenue": net_revenue,
+            "cost_of_goods_sold": sold_cost,
+            "returned_cost": returned_cost,
+            "net_cost_of_goods_sold": net_cogs,
+            "gross_profit": gross_profit,
+            "operating_expenses": expense_total,
+            "operating_profit": operating_profit,
+            "cash_collected": collections,
+            "purchase_total": purchase_total,
+            "accounts_receivable": accounts_receivable,
+            "expenses_by_category": expense_breakdown,
+        })
