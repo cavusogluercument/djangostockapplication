@@ -206,17 +206,22 @@
     render("purchaseRows",purchases,"purchase");
     render("saleRows",sales,"sale");
   }
-\n  async function loadAll() {
+
+  async function loadAll() {
     $("pageError").classList.add("hidden");
     try { await Promise.all([loadSummary(),loadAnalytics(),loadProducts()]); }
     catch(error) { $("pageError").textContent=error.message; $("pageError").classList.remove("hidden"); }
   }
   $("loginForm").addEventListener("submit",login);
-  $("categoryForm").addEventListener("submit",event=>submitJsonForm(event,"/api/categories/",{name:$("categoryName").value.trim()},"categoryMessage","Kategori eklendi."));\n  $("brandForm").addEventListener("submit",event=>submitJsonForm(event,"/api/brands/",{name:$("brandName").value.trim()},"brandMessage","Marka eklendi."));\n  $("firmForm").addEventListener("submit",event=>submitJsonForm(event,"/api/firms/",{name:$("firmName").value.trim(),phone:$("firmPhone").value.trim()},"firmMessage","Tedarikçi eklendi."));\n  $("productForm").addEventListener("submit",event=>submitJsonForm(event,"/api/products/",{name:$("newProductName").value.trim(),category:Number($("newProductCategory").value),brand:Number($("newProductBrand").value)},"productFormMessage","Ürün başarıyla oluşturuldu."));
+  $("categoryForm").addEventListener("submit",event=>submitJsonForm(event,"/api/categories/",{name:$("categoryName").value.trim()},"categoryMessage","Kategori eklendi."));
+  $("brandForm").addEventListener("submit",event=>submitJsonForm(event,"/api/brands/",{name:$("brandName").value.trim()},"brandMessage","Marka eklendi."));
+  $("firmForm").addEventListener("submit",event=>submitJsonForm(event,"/api/firms/",{name:$("firmName").value.trim(),phone:$("firmPhone").value.trim()},"firmMessage","Tedarikçi eklendi."));
+  $("productForm").addEventListener("submit",event=>submitJsonForm(event,"/api/products/",{name:$("newProductName").value.trim(),category:Number($("newProductCategory").value),brand:Number($("newProductBrand").value)},"productFormMessage","Ürün başarıyla oluşturuldu."));
   $("purchaseForm").addEventListener("submit",event=>submitJsonForm(event,"/api/purchases/",{product:Number($("purchaseProduct").value),firm:Number($("purchaseFirm").value),quantity:Number($("purchaseQuantity").value),price:$("purchasePrice").value},"purchaseFormMessage","Alış kaydedildi, stok güncellendi."));
   $("saleForm").addEventListener("submit",event=>submitJsonForm(event,"/api/sales/",{product:Number($("saleProduct").value),quantity:Number($("saleQuantity").value),price:$("salePrice").value},"saleFormMessage","Satış kaydedildi, stok güncellendi."));
   $("logoutBtn").addEventListener("click",clearSession);
-  $("refreshBtn").addEventListener("click",()=>Promise.all([loadAll(),loadActivity()]));\n  $("activityRefresh").addEventListener("click",loadActivity);
+  $("refreshBtn").addEventListener("click",()=>Promise.all([loadAll(),loadActivity()]));
+  $("activityRefresh").addEventListener("click",loadActivity);
   $("applyDates").addEventListener("click",loadAnalytics);
   $("prevPage").addEventListener("click",()=>{if($("prevPage").dataset.url)loadProducts($("prevPage").dataset.url);});
   $("nextPage").addEventListener("click",()=>{if($("nextPage").dataset.url)loadProducts($("nextPage").dataset.url);});
