@@ -118,7 +118,7 @@
     });
     if(!data.results?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="muted";td.textContent="Ürün bulunamadı.";tr.append(td);rows.append(tr);}
     $("productCount").textContent=number(data.count||0)+" ürün";
-    $("prevPage").disabled=!url || url==="/api/products/";
+    $("prevPage").disabled=!data.previous;
     $("nextPage").disabled=!data.next;
     $("prevPage").dataset.url=data.previous||"";
     $("nextPage").dataset.url=data.next||"";
