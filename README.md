@@ -11,6 +11,7 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - [Teknoloji yığını](#teknoloji-yığını)
 - [Kurulum](#kurulum)
 - [Kimlik doğrulama ve yetkilendirme](#kimlik-doğrulama-ve-yetkilendirme)
+- [Dashboard özeti](#dashboard-özeti)
 - [API kaynakları](#api-kaynakları)
 - [Örnek istekler](#örnek-istekler)
 - [Stok iş kuralları](#stok-iş-kuralları)
@@ -26,6 +27,8 @@ Django REST Framework ile geliştirilmiş, ürün envanteri, tedarikçi alışla
 - **Satış yönetimi:** satış kaydı, stok kontrolü ve stok azaltımı.
 - **Güvenli stok hareketleri:** oluşturma, güncelleme ve silme sırasında önceki hareketlerin etkisi geri alınır; işlemler veritabanı transaction'ları içinde yürütülür.
 - **API özellikleri:** arama, filtreleme, sıralama ve sayfalama.
+- **JWT kimlik doğrulama:** access/refresh token alma ve yenileme endpoint'leri.
+- **Dashboard API:** toplam stok, ürün/kategori/marka/firma sayıları, alış-satış toplamları ve düşük stok uyarıları.
 - **Yönetim ve kalite:** Django Admin, migration dosyaları, otomatik testler ve GitHub Actions.
 
 ## Teknoloji yığını
@@ -100,7 +103,49 @@ Varsayılan API izin politikası `IsAuthenticatedOrReadOnly` şeklindedir.
 | Giriş yapmamış | İzin verilir | Reddedilir |
 | Giriş yapmış | İzin verilir | İzin verilir |
 
-Session Authentication ve Basic Authentication etkin durumdadır. Tarayıcıda DRF giriş sayfası kullanılabilir. API istemcilerinde Basic Authentication kullanırken bağlantının HTTPS üzerinden kurulması gerekir.
+JWT, Session ve Basic Authentication etkin durumdadır. API istemcileri için önerilen yöntem JWT'dir. Token almak için:
+
+\`\`\`http
+POST /api/token/
+Content-Type: application/json
+\`\`\`
+
+\`\`\`json
+{"username":"your-username","password":"your-password"}
+\`\`\`
+
+Yanıttaki \`access\` token'ını isteklerde kullanın:
+
+\`\`\`http
+Authorization: Bearer <access-token>
+\`\`\`
+
+Access token süresi dolduğunda \`POST /api/token/refresh/\` adresine \`{"refresh":"<refresh-token>"}\` göndererek yenileyin. Tarayıcıda DRF oturum açma sayfası da kullanılabilir. Basic Authentication yalnızca HTTPS üzerinden kullanılmalıdır.
+
+## Dashboard özeti
+
+\`GET /api/dashboard/summary/\` endpoint'i yalnızca kimliği doğrulanmış kullanıcılara açıktır. Toplam ürün ve stok miktarı, kategori/marka/firma sayıları, alış ve satış kayıt sayıları, parasal toplamlar ve stok eşiği 5 veya altında olan ürünlerin ilk 10 kaydını döndürür. Bu endpoint yönetim paneli grafiklerine veri sağlamak için tasarlanmıştır.
+
+Örnek yanıt alanları:
+
+\`\`\`json
+{
+  "total_products": 42,
+  "total_stock": 380,
+  "total_categories": 6,
+  "total_brands": 8,
+  "total_firms": 4,
+  "purchase_count": 31,
+  "sale_count": 19,
+  "purchase_total": "12500.00",
+  "sales_total": "17300.00",
+  "low_stock_threshold": 5,
+  "low_stock_count": 3,
+  "low_stock_products": []
+}
+\`\`\`
+
+Sayılar örnek amaçlıdır; gerçek yanıt veritabanındaki kayıtlara göre oluşturulur.
 
 ## API kaynakları
 
@@ -279,6 +324,7 @@ Django REST Framework API for inventory, supplier purchases and sales.
 - Deleting a sale restores stock. Deleting a purchase is rejected if it would make stock negative.
 - Totals and user attribution are handled server-side.
 - Search, filtering, ordering, pagination, Django Admin, database migrations and automated tests.
+- JWT access/refresh token authentication and a protected dashboard summary endpoint.
 - GitHub Actions CI runs Django checks, migration consistency checks and tests.
 
 ## Quick start
