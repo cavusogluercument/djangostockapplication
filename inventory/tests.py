@@ -2,8 +2,9 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn,Expense
 class InventoryTests(TestCase):
  def setUp(self):
   self.user=get_user_model().objects.create_user(username="tester",password="Strong-test-pass-123")
@@ -292,3 +293,59 @@ class CustomerFinanceAndReturnTests(TestCase):
   self.assertEqual(Decimal(customer.data["balance"]),Decimal("-100.00"))
   cancelled=self.client.post(f"/api/invoices/{self.invoice_id}/cancel/")
   self.assertEqual(cancelled.status_code,400)
+
+
+class FinancialReportingTests(TestCase):
+ def setUp(self):
+  self.user=get_user_model().objects.create_user(username="finance-report-manager",password="Strong-test-pass-123")
+  self.user.groups.add(Group.objects.create(name="InventoryManager"))
+  self.category=Category.objects.create(name="Report category")
+  self.brand=Brand.objects.create(name="Report brand")
+  self.firm=Firm.objects.create(name="Report supplier")
+  self.product=Product.objects.create(name="Report item",category=self.category,brand=self.brand)
+  self.customer=Customer.objects.create(name="Report customer")
+  self.client=APIClient()
+  self.client.force_authenticate(self.user)
+  purchase=self.client.post("/api/purchases/",{"product":self.product.pk,"firm":self.firm.pk,"quantity":10,"price":"40.00"},format="json")
+  self.assertEqual(purchase.status_code,201,purchase.data)
+  sale=self.client.post("/api/sales/",{"product":self.product.pk,"quantity":2,"price":"100.00"},format="json")
+  self.assertEqual(sale.status_code,201,sale.data)
+  self.sale_id=sale.data["id"]
+  self.assertEqual(Decimal(sale.data["unit_cost"]),Decimal("40.00"))
+  invoice=self.client.post("/api/invoices/",{"customer":self.customer.pk,"sale_ids":[self.sale_id]},format="json")
+  self.assertEqual(invoice.status_code,201,invoice.data)
+  self.invoice_id=invoice.data["id"]
+
+ def test_financial_report_separates_revenue_collection_cost_and_expense(self):
+  payment=self.client.post("/api/payments/",{"invoice":self.invoice_id,"amount":"50.00","method":"cash"},format="json")
+  self.assertEqual(payment.status_code,201,payment.data)
+  expense=self.client.post("/api/expenses/",{
+   "title":"Dükkan kirası","category":"rent","amount":"30.00",
+   "expense_date":timezone.localdate().isoformat(),"payment_method":"bank_transfer"
+  },format="json")
+  self.assertEqual(expense.status_code,201,expense.data)
+  returned=self.client.post("/api/returns/",{"sale_id":self.sale_id,"quantity":1,"reason":"İade"},format="json")
+  self.assertEqual(returned.status_code,201,returned.data)
+  response=self.client.get("/api/reports/financial/")
+  self.assertEqual(response.status_code,200,response.data)
+  data=response.data
+  self.assertEqual(Decimal(data["gross_sales"]),Decimal("200.00"))
+  self.assertEqual(Decimal(data["sales_returns"]),Decimal("100.00"))
+  self.assertEqual(Decimal(data["net_revenue"]),Decimal("100.00"))
+  self.assertEqual(Decimal(data["cost_of_goods_sold"]),Decimal("80.00"))
+  self.assertEqual(Decimal(data["returned_cost"]),Decimal("40.00"))
+  self.assertEqual(Decimal(data["gross_profit"]),Decimal("60.00"))
+  self.assertEqual(Decimal(data["operating_expenses"]),Decimal("30.00"))
+  self.assertEqual(Decimal(data["operating_profit"]),Decimal("30.00"))
+  self.assertEqual(Decimal(data["cash_collected"]),Decimal("50.00"))
+  self.assertEqual(Decimal(data["accounts_receivable"]),Decimal("50.00"))
+
+ def test_expense_entry_is_manager_only(self):
+  sales_user=get_user_model().objects.create_user(username="report-sales",password="Strong-test-pass-123")
+  sales_user.groups.add(Group.objects.create(name="SalesStaff"))
+  self.client.force_authenticate(sales_user)
+  response=self.client.post("/api/expenses/",{
+   "title":"Restricted expense","category":"other","amount":"10.00",
+   "expense_date":timezone.localdate().isoformat()
+  },format="json")
+  self.assertEqual(response.status_code,403)
