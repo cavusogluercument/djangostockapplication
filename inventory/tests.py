@@ -100,3 +100,26 @@ class InventoryTests(TestCase):
   rows=list(__import__("csv").reader(response.content.decode("utf-8-sig").splitlines()))
   self.assertEqual(rows[0],["ID","Product","Category","Brand","Stock"])
   self.assertEqual(rows[1][1:],["Widget","Electronics","Acme","9"])
+
+ def test_sales_analytics_requires_authentication_and_aggregates_sales(self):
+  self.product.stock=20
+  self.product.save()
+  Sale.objects.create(user=self.user,product=self.product,quantity=2,price=Decimal("10.00"))
+  Sale.objects.create(user=self.user,product=self.product,quantity=3,price=Decimal("12.00"))
+  response=self.client.get("/api/reports/sales/analytics/")
+  self.assertEqual(response.status_code,401)
+  self.client.force_authenticate(self.user)
+  response=self.client.get("/api/reports/sales/analytics/")
+  self.assertEqual(response.status_code,200,response.data)
+  self.assertEqual(Decimal(str(response.data["total_revenue"])),Decimal("56.00"))
+  self.assertEqual(response.data["units_sold"],5)
+  self.assertEqual(response.data["transaction_count"],2)
+  self.assertEqual(len(response.data["daily_sales"]),1)
+  self.assertEqual(response.data["top_products"][0]["product__name"],"Widget")
+
+ def test_sales_analytics_validates_date_range(self):
+  self.client.force_authenticate(self.user)
+  response=self.client.get("/api/reports/sales/analytics/?start_date=2026-12-20&end_date=2026-12-01")
+  self.assertEqual(response.status_code,400)
+  response=self.client.get("/api/reports/sales/analytics/?start_date=not-a-date")
+  self.assertEqual(response.status_code,400)
