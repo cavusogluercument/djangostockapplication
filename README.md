@@ -525,7 +525,7 @@ Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv ente
 
 Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `docs/screenshots/` klasörüne eklenmiştir.
 
-[**Tüm ekranları galeride görüntüle**](docs/screenshots/index.html)
+[**Tüm ekranları galeride görüntüle**](docs/screenshots/README.md)
 
 | Modül | Ekran |
 |---|---|
