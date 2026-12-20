@@ -113,15 +113,26 @@
     (data.results||[]).forEach(product=>{
       const tr=document.createElement("tr");
       [product.name,product.category_name,product.brand_name].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+      const barcode=document.createElement("td");barcode.className="barcode-cell";barcode.textContent=product.barcode||"—";tr.append(barcode);
       const stock=document.createElement("td");stock.textContent=number(product.stock);tr.append(stock);
-      const status=document.createElement("td"),badge=document.createElement("span");badge.className="stock-badge "+(product.stock<=5?"stock-low":"stock-ok");badge.textContent=product.stock<=5?"Düşük stok":"Normal";status.append(badge);tr.append(status);const actions=document.createElement("td");const edit=document.createElement("button");edit.className="table-action";edit.textContent="Düzenle";edit.addEventListener("click",()=>editProductName(product.id,product.name));const del=document.createElement("button");del.className="table-action danger";del.textContent="Sil";del.addEventListener("click",()=>deleteProduct(product.id,product.name));actions.append(edit,del);tr.append(actions);rows.append(tr);
+      const status=document.createElement("td"),badge=document.createElement("span");badge.className="stock-badge "+(product.stock<=5?"stock-low":"stock-ok");badge.textContent=product.stock<=5?"Düşük stok":"Normal";status.append(badge);tr.append(status);const actions=document.createElement("td");const edit=document.createElement("button");edit.className="table-action";edit.textContent="Düzenle";edit.addEventListener("click",()=>editProductName(product.id,product.name));const barcodeBtn=document.createElement("button");barcodeBtn.className="table-action";barcodeBtn.textContent="Barkod";barcodeBtn.addEventListener("click",()=>downloadProductLabel(product.id,"barcode",product.barcode));const qrBtn=document.createElement("button");qrBtn.className="table-action";qrBtn.textContent="QR";qrBtn.addEventListener("click",()=>downloadProductLabel(product.id,"qr",product.barcode));const del=document.createElement("button");del.className="table-action danger";del.textContent="Sil";del.addEventListener("click",()=>deleteProduct(product.id,product.name));actions.append(edit,barcodeBtn,qrBtn,del);tr.append(actions);rows.append(tr);
     });
-    if(!data.results?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="muted";td.textContent="Ürün bulunamadı.";tr.append(td);rows.append(tr);}
+    if(!data.results?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="muted";td.textContent="Ürün bulunamadı.";tr.append(td);rows.append(tr);}
     $("productCount").textContent=number(data.count||0)+" ürün";
     $("prevPage").disabled=!data.previous;
     $("nextPage").disabled=!data.next;
     $("prevPage").dataset.url=data.previous||"";
     $("nextPage").dataset.url=data.next||"";
+  }
+
+
+  async function downloadProductLabel(id,kind,barcode){
+    try{
+      const response=await api("/api/products/"+id+"/"+kind+"/");
+      const blob=await response.blob();const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");link.href=url;link.download="stockpilot-"+kind+"-"+barcode+".svg";link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1200);
+    }catch(error){$("pageError").textContent=error.message;$("pageError").classList.remove("hidden");}
   }
 
   async function fetchAllPages(path) {
