@@ -267,6 +267,11 @@ class SalesReturnSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"sale_id": "İptal edilmiş faturaya bağlı satış için iade kaydı açılamaz."})
         unit_price = invoice_line.unit_price if invoice_line else sale.price
         product = Product.objects.select_for_update().get(pk=sale.product_id)
+        stock, _ = WarehouseStock.objects.select_for_update().get_or_create(
+            warehouse=sale.warehouse, product=product, defaults={"quantity": 0}
+        )
+        stock.quantity += quantity
+        stock.save(update_fields=["quantity", "updated"])
         product.stock += quantity
         product.save(update_fields=["stock", "updated"])
         validated_data.pop("sale", None)
