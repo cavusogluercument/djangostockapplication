@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Expense
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Expense,SupplierPayment
 
 class CategorySerializer(serializers.ModelSerializer):
  total_products=serializers.IntegerField(read_only=True)
@@ -277,3 +277,26 @@ class ExpenseSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return Expense.objects.create(recorded_by=self.context["request"].user, **validated_data)
+
+
+class SupplierPaymentSerializer(serializers.ModelSerializer):
+    firm_name = serializers.CharField(source="purchase.firm.name", read_only=True)
+    product_name = serializers.CharField(source="purchase.product.name", read_only=True)
+    purchase_total = serializers.DecimalField(source="purchase.price_total", max_digits=14, decimal_places=2, read_only=True)
+    paid_by = serializers.StringRelatedField(read_only=True)
+    method_label = serializers.CharField(source="get_method_display", read_only=True)
+
+    class Meta:
+        model = SupplierPayment
+        fields = ["id", "purchase", "firm_name", "product_name", "purchase_total",
+                  "amount", "method", "method_label", "reference", "paid_by", "created"]
+        read_only_fields = ["paid_by", "created"]
+
+    @transaction.atomic
+    def create(self, validated_data):
+        purchase = Purchase.objects.select_for_update().get(pk=validated_data["purchase"].pk)
+        paid = purchase.supplier_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        outstanding = purchase.price_total - paid
+        if validated_data["amount"] > outstanding:
+            raise serializers.ValidationError({"amount": f"Ödeme kalan borcu aşamaz. Kalan: {outstanding:.2f}"})
+        return SupplierPayment.objects.create(paid_by=self.context["request"].user, **validated_data)
