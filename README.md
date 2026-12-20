@@ -506,3 +506,16 @@ Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv ente
 - Tedarikçi finans uç noktaları yalnızca `InventoryManager` veya yönetici kullanıcılar tarafından kullanılabilir.
 - Finansal raporda tedarikçilere toplam açık borç `supplier_payables` alanında ayrıca gösterilir.
 - Tedarikçi ödeme hareketleri API ve Django Admin üzerinden silinemez; hatalı kayıtlar için kontrollü ters kayıt süreci sonraki geliştirme aşamasıdır.
+
+
+## Çoklu depo yönetimi
+
+- `GET/POST /api/warehouses/`: depo tanımlama ve listeleme. Depo kodu benzersizdir.
+- `GET /api/warehouse-stocks/`: depo ve ürün bazında stok görünümü; `warehouse` ve `product` filtreleri desteklenir.
+- `GET/POST /api/stock-transfers/`: depolar arası stok transferi. Kaynak stok yetersizse, depolar aynıysa veya depo pasifse işlem reddedilir.
+- Alış ve satış kayıtları `warehouse` alanıyla ilgili depoya bağlanır. Alan gönderilmezse Merkez Depo kullanılır.
+- Satış iadeleri, satışı gerçekleştiren depoya geri alınır.
+- `Product.stock` toplam stok miktarını korur; `WarehouseStock.quantity` depo bazındaki dağılımın kaynağıdır.
+- Önceki ürün stokları `0008_warehouse_management` veri migration'ında Merkez Depo'ya aktarılır.
+- Merkez Depo ve stok/hareket kaydı bulunan depolar silinemez; kullanılmayan depolar pasif duruma alınabilir.
+- Depo tanımlama yalnızca `InventoryManager`; stok transferi `InventoryManager` ve `WarehouseStaff` rollerine açıktır.
