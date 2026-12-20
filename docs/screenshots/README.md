@@ -45,3 +45,7 @@
 ## Kamera ile Barkod Okutma
 
 ![Kamera ile Barkod Okutma](11-kamera-barkod-okutma.svg)
+
+## Barkod ve QR Etiket Yazdırma
+
+![Barkod ve QR Etiket Yazdırma](12-etiket-yazdirma.svg)
