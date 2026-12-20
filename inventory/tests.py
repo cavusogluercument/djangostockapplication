@@ -15,6 +15,27 @@ class InventoryTests(TestCase):
   self.firm=Firm.objects.create(name="Supplier")
   self.product=Product.objects.create(name="Widget",category=self.cat,brand=self.brand)
   self.client=APIClient()
+
+ def test_product_barcode_is_generated_and_can_be_looked_up(self):
+  self.assertTrue(self.product.barcode.startswith("SP"))
+  self.assertEqual(len(self.product.barcode),14)
+  response=self.client.get("/api/products/lookup/",{"barcode":self.product.barcode})
+  self.assertEqual(response.status_code,200)
+  self.assertEqual(response.data["id"],self.product.pk)
+  self.assertEqual(response.data["barcode"],self.product.barcode)
+  missing=self.client.get("/api/products/lookup/",{"barcode":"NOT-FOUND"})
+  self.assertEqual(missing.status_code,404)
+
+ def test_product_barcode_and_qr_svg_endpoints(self):
+  barcode=self.client.get(f"/api/products/{self.product.pk}/barcode/")
+  self.assertEqual(barcode.status_code,200)
+  self.assertEqual(barcode["Content-Type"],"image/svg+xml")
+  self.assertIn("<svg",barcode.content.decode("utf-8"))
+  qr=self.client.get(f"/api/products/{self.product.pk}/qr/")
+  self.assertEqual(qr.status_code,200)
+  self.assertEqual(qr["Content-Type"],"image/svg+xml")
+  self.assertIn("<svg",qr.content.decode("utf-8"))
+
  def test_public_read_only(self):
   self.assertEqual(self.client.get("/api/products/").status_code,200)
   self.assertEqual(self.client.post("/api/categories/",{"name":"Nope"}).status_code,401)
