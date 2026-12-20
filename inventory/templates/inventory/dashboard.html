@@ -65,6 +65,7 @@
           <article class="panel form-panel"><div class="panel-heading"><div><h3>Stok Alışı</h3><p>Alış kaydı stoğu artırır.</p></div></div>
             <form id="purchaseForm" class="operation-form">
               <label>Ürün<select id="purchaseProduct" required><option value="">Ürün seçin</option></select></label>
+              <label>Depo<select id="purchaseWarehouse" required><option value="">Depo seçin</option></select></label>
               <label>Tedarikçi<select id="purchaseFirm" required><option value="">Tedarikçi seçin</option></select></label>
               <div class="form-row"><label>Adet<input id="purchaseQuantity" type="number" min="1" step="1" required></label><label>Birim fiyat (₺)<input id="purchasePrice" type="number" min="0.01" step="0.01" required></label></div>
               <button class="btn btn-primary" type="submit">Alış Kaydet</button><div id="purchaseFormMessage" class="form-message" role="status"></div>
@@ -72,6 +73,7 @@
           </article>
           <article class="panel form-panel"><div class="panel-heading"><div><h3>Ürün Satışı</h3><p>Satış kaydı stoğu azaltır.</p></div></div>
             <form id="saleForm" class="operation-form">
+              <label>Depo<select id="saleWarehouse" required><option value="">Depo seçin</option></select></label>
               <label>Ürün<select id="saleProduct" required><option value="">Ürün seçin</option></select></label>
               <div class="form-row"><label>Adet<input id="saleQuantity" type="number" min="1" step="1" required></label><label>Birim fiyat (₺)<input id="salePrice" type="number" min="0.01" step="0.01" required></label></div>
               <button class="btn btn-primary" type="submit">Satış Kaydet</button><div id="saleFormMessage" class="form-message" role="status"></div>
@@ -101,6 +103,35 @@
         <article class="panel expense-history-panel supplier-payment-history">
           <div class="panel-heading"><div><h3>Son Tedarikçi Ödemeleri</h3><p>Kaydedilen ödeme hareketleri.</p></div></div>
           <div class="table-scroll"><table><thead><tr><th>TEDARİKÇİ</th><th>ÜRÜN / ALIŞ</th><th>TUTAR</th><th>YÖNTEM</th><th>REFERANS</th><th>TARİH</th></tr></thead><tbody id="supplierPaymentRows"><tr><td colspan="6" class="muted">Ödemeler yükleniyor…</td></tr></tbody></table></div>
+        </article>
+
+        <section id="warehouseManagement" class="warehouse-management">
+          <article class="panel warehouse-create-panel">
+            <div class="panel-heading"><div><h3>Depo Yönetimi</h3><p>Depoları tanımlayın ve stokları konumlarına göre izleyin.</p></div><button id="warehouseRefresh" class="btn btn-light btn-small" type="button">↻ Yenile</button></div>
+            <form id="warehouseForm" class="operation-form warehouse-form">
+              <div class="form-row"><label>Depo adı<input id="warehouseName" maxlength="160" required placeholder="Örn. Ankara Depo"></label><label>Depo kodu<input id="warehouseCode" maxlength="30" required placeholder="ANK-01"></label></div>
+              <label>Adres<input id="warehouseAddress" placeholder="Depo adresi"></label>
+              <button class="btn btn-primary" type="submit">Depo Oluştur</button><div id="warehouseFormMessage" class="form-message" role="status"></div>
+            </form>
+            <div id="warehouseCards" class="warehouse-cards"><div class="muted">Depolar yükleniyor…</div></div>
+          </article>
+          <article class="panel transfer-panel">
+            <div class="panel-heading"><div><h3>Depolar Arası Stok Transferi</h3><p>Bir depodaki ürünü başka depoya aktarın.</p></div></div>
+            <form id="stockTransferForm" class="operation-form">
+              <label>Ürün<select id="transferProduct" required><option value="">Ürün seçin</option></select></label>
+              <div class="form-row"><label>Kaynak depo<select id="transferSource" required><option value="">Kaynak depo</option></select></label><label>Hedef depo<select id="transferDestination" required><option value="">Hedef depo</option></select></label></div>
+              <div class="form-row"><label>Adet<input id="transferQuantity" type="number" min="1" step="1" required></label><label>Açıklama<input id="transferNote" maxlength="500" placeholder="Transfer notu"></label></div>
+              <button class="btn btn-primary" type="submit">Transferi Kaydet</button><div id="stockTransferMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+        </section>
+        <article class="panel warehouse-stock-panel">
+          <div class="panel-heading"><div><h3>Depo Bazında Stoklar</h3><p>Her ürünün her depodaki kullanılabilir miktarı.</p></div></div>
+          <div class="table-scroll"><table><thead><tr><th>DEPO</th><th>ÜRÜN</th><th>KATEGORİ</th><th>MARKA</th><th>STOK</th></tr></thead><tbody id="warehouseStockRows"><tr><td colspan="5" class="muted">Stoklar yükleniyor…</td></tr></tbody></table></div>
+        </article>
+        <article class="panel warehouse-transfer-history">
+          <div class="panel-heading"><div><h3>Son Stok Transferleri</h3><p>Depolar arası hareket geçmişi.</p></div></div>
+          <div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>KAYNAK</th><th>HEDEF</th><th>ADET</th><th>TARİH</th></tr></thead><tbody id="warehouseTransferRows"><tr><td colspan="5" class="muted">Transfer geçmişi yükleniyor…</td></tr></tbody></table></div>
         </article>
         <article id="masterData" class="panel master-data-panel">
           <div class="panel-heading"><div><h3>Tanım Yönetimi</h3><p>Kategori, marka ve tedarikçi kayıtlarını yönetin.</p></div></div>
