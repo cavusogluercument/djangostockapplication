@@ -541,3 +541,14 @@ Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `do
 | Barkod ve QR Yönetimi | [Önizleme](docs/screenshots/10-barkod-qr.svg) |
 
 **Görsel doğruluk notu:** Bu dosyalar uygulamanın modül yapısını göstermek için hazırlanmış örnek arayüz taslaklarıdır; canlı veritabanından alınmış gerçek ekran yakalamaları değildir. İçlerindeki örnek veriler temsili amaçlıdır.
+
+
+## Barkod ve QR ürün etiketleri
+
+- Her yeni ürün için boş bırakılan barkod alanı otomatik olarak `SP` önekli benzersiz bir kodla doldurulur. İstenirse ürün oluşturulurken harici barkod numarası da girilebilir.
+- `GET /api/products/lookup/?barcode=...`: barkod numarasına göre tam ürün sorgusu.
+- `GET /api/products/{id}/barcode/`: Code 128 barkodunu SVG olarak üretir.
+- `GET /api/products/{id}/qr/`: ürün barkodunu taşıyan QR kodunu SVG olarak üretir.
+- Ürün envanteri arama kutusu ürün adı yanında barkod numarasıyla da arama yapar. USB barkod okuyucuların klavye girişi olarak gönderdiği değerler bu alanda kullanılabilir.
+- Ürün tablosundan barkod ve QR etiketleri ayrı ayrı indirilebilir.
+- `0009_product_barcode` migration'ı mevcut ürünlere benzersiz barkod atar.
