@@ -203,7 +203,14 @@ class Expense(Stamp):
 
 
 class SupplierPayment(Stamp):
+    class Method(models.TextChoices):
+        CASH = "cash", "Nakit"
+        BANK_TRANSFER = "bank_transfer", "Havale / EFT"
+        CARD = "card", "Kredi kartı"
+        OTHER = "other", "Diğer"
+
     purchase = models.ForeignKey(Purchase, related_name="supplier_payments", on_delete=models.PROTECT)
+    method = models.CharField(max_length=20, choices=Method.choices, default=Method.BANK_TRANSFER)
     amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     reference = models.CharField(max_length=120, blank=True)
     paid_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="supplier_payments")
