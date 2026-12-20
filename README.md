@@ -540,6 +540,7 @@ Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `do
 | Analiz ve Raporlama | [Önizleme](docs/screenshots/09-analiz-raporlama.svg) |
 | Barkod ve QR Yönetimi | [Önizleme](docs/screenshots/10-barkod-qr.svg) |
 | Kamera ile Barkod Okutma | [Önizleme](docs/screenshots/11-kamera-barkod-okutma.svg) |
+| Barkod ve QR Etiket Yazdırma | [Önizleme](docs/screenshots/12-etiket-yazdirma.svg) |
 
 **Görsel doğruluk notu:** Bu dosyalar uygulamanın modül yapısını göstermek için hazırlanmış örnek arayüz taslaklarıdır; canlı veritabanından alınmış gerçek ekran yakalamaları değildir. İçlerindeki örnek veriler temsili amaçlıdır.
 
