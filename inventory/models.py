@@ -40,9 +40,32 @@ class Product(Stamp):
   constraints=[models.UniqueConstraint(fields=["name","brand"],name="unique_product_name_per_brand")]
  def __str__(self): return f"{self.name} ({self.brand})"
 
+
+class Warehouse(Stamp):
+ name=models.CharField(max_length=160,unique=True)
+ code=models.CharField(max_length=30,unique=True)
+ address=models.TextField(blank=True)
+ is_active=models.BooleanField(default=True)
+ class Meta: ordering=["name"]
+ def __str__(self): return f"{self.name} ({self.code})"
+
+def default_warehouse():
+ warehouse,_=Warehouse.objects.get_or_create(name="Merkez Depo",defaults={"code":"MERKEZ"})
+ return warehouse.pk
+
+class WarehouseStock(Stamp):
+ warehouse=models.ForeignKey(Warehouse,related_name="stocks",on_delete=models.PROTECT)
+ product=models.ForeignKey(Product,related_name="warehouse_stocks",on_delete=models.PROTECT)
+ quantity=models.PositiveIntegerField(default=0)
+ class Meta:
+  ordering=["warehouse__name","product__name"]
+  constraints=[models.UniqueConstraint(fields=["warehouse","product"],name="unique_product_stock_per_warehouse")]
+ def __str__(self): return f"{self.product} · {self.warehouse}: {self.quantity}"
+
 class Purchase(Stamp):
  user=models.ForeignKey(settings.AUTH_USER_MODEL,related_name="purchases",on_delete=models.PROTECT)
  firm=models.ForeignKey(Firm,related_name="purchases",on_delete=models.PROTECT)
+ warehouse=models.ForeignKey(Warehouse,related_name="purchases",on_delete=models.PROTECT,default=default_warehouse)
  product=models.ForeignKey(Product,related_name="purchases",on_delete=models.PROTECT)
  quantity=models.PositiveIntegerField(validators=[MinValueValidator(1)])
  price=models.DecimalField(max_digits=12,decimal_places=2,validators=[MinValueValidator(Decimal("0.01"))])
@@ -56,6 +79,7 @@ class Purchase(Stamp):
 class Sale(Stamp):
  user=models.ForeignKey(settings.AUTH_USER_MODEL,related_name="sales",on_delete=models.PROTECT)
  product=models.ForeignKey(Product,related_name="sales",on_delete=models.PROTECT)
+ warehouse=models.ForeignKey(Warehouse,related_name="sales",on_delete=models.PROTECT,default=default_warehouse)
  quantity=models.PositiveIntegerField(validators=[MinValueValidator(1)])
  price=models.DecimalField(max_digits=12,decimal_places=2,validators=[MinValueValidator(Decimal("0.01"))])
  price_total=models.DecimalField(max_digits=14,decimal_places=2,editable=False)
@@ -201,6 +225,17 @@ class Expense(Stamp):
     def __str__(self):
         return f"{self.title} · {self.amount}"
 
+
+
+class StockTransfer(Stamp):
+ source_warehouse=models.ForeignKey(Warehouse,related_name="outgoing_transfers",on_delete=models.PROTECT)
+ destination_warehouse=models.ForeignKey(Warehouse,related_name="incoming_transfers",on_delete=models.PROTECT)
+ product=models.ForeignKey(Product,related_name="stock_transfers",on_delete=models.PROTECT)
+ quantity=models.PositiveIntegerField(validators=[MinValueValidator(1)])
+ note=models.CharField(max_length=500,blank=True)
+ transferred_by=models.ForeignKey(settings.AUTH_USER_MODEL,related_name="stock_transfers",on_delete=models.PROTECT)
+ class Meta: ordering=["-created"]
+ def __str__(self): return f"{self.product}: {self.source_warehouse} → {self.destination_warehouse}"
 
 class SupplierPayment(Stamp):
     class Method(models.TextChoices):
