@@ -466,6 +466,13 @@ class WarehouseViewSet(viewsets.ModelViewSet):
  search_fields=["name","code"]
  filterset_fields=["is_active"]
  ordering_fields=["name","created"]
+ @transaction.atomic
+ def perform_destroy(self,obj):
+  obj=Warehouse.objects.select_for_update().get(pk=obj.pk)
+  if obj.code=="MERKEZ":
+   raise ValidationError("Merkez Depo silinemez; gerekirse pasif duruma alın.")
+  if obj.stocks.exists() or obj.purchases.exists() or obj.sales.exists() or obj.outgoing_transfers.exists() or obj.incoming_transfers.exists():
+   raise ValidationError("Hareket veya stok kaydı bulunan depo silinemez; pasif duruma alın.")
 
 class WarehouseStockViewSet(viewsets.ReadOnlyModelViewSet):
  queryset=WarehouseStock.objects.select_related("warehouse","product","product__category","product__brand")
