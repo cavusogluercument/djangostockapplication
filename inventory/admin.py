@@ -72,3 +72,19 @@ class ExpenseAdmin(admin.ModelAdmin):
     list_filter = ["category", "payment_method", "expense_date"]
     search_fields = ["title", "vendor", "reference"]
     readonly_fields = ["recorded_by", "created", "updated"]
+
+
+from .models import SupplierPayment
+
+@admin.register(SupplierPayment)
+class SupplierPaymentAdmin(admin.ModelAdmin):
+    list_display = ["purchase", "amount", "method", "reference", "paid_by", "created"]
+    list_filter = ["method", "created"]
+    search_fields = ["purchase__firm__name", "purchase__product__name", "reference"]
+    readonly_fields = ["purchase", "amount", "method", "reference", "paid_by", "created", "updated"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
