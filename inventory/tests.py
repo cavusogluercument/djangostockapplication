@@ -381,6 +381,9 @@ class SupplierFinanceTests(TestCase):
   self.assertEqual(Decimal(balance.data[0]["paid"]),Decimal("150.00"))
   self.assertEqual(Decimal(balance.data[0]["balance"]),Decimal("250.00"))
   self.assertEqual(Decimal(balance.data[0]["purchases"][0]["balance"]),Decimal("250.00"))
+  report=self.client.get("/api/reports/financial/")
+  self.assertEqual(report.status_code,200,report.data)
+  self.assertEqual(Decimal(report.data["supplier_payables"]),Decimal("250.00"))
 
  def test_overpayment_and_duplicate_excess_are_rejected(self):
   first=self.client.post("/api/supplier-payments/",{
@@ -388,7 +391,7 @@ class SupplierFinanceTests(TestCase):
   },format="json")
   self.assertEqual(first.status_code,201,first.data)
   second=self.client.post("/api/supplier-payments/",{
-   "purchase":self.purchase_id,"amount":"50.00","method":"card"
+   "purchase":self.purchase_id,"amount":"50.01","method":"card"
   },format="json")
   self.assertEqual(second.status_code,400,second.data)
 
