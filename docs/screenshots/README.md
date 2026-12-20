@@ -41,3 +41,7 @@
 ## Barkod ve QR Yönetimi
 
 ![Barkod ve QR Yönetimi](10-barkod-qr.svg)
+
+## Kamera ile Barkod Okutma
+
+![Kamera ile Barkod Okutma](11-kamera-barkod-okutma.svg)
