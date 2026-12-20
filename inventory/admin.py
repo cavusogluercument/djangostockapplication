@@ -20,6 +20,16 @@ class ProductAdmin(admin.ModelAdmin):
 class PurchaseAdmin(admin.ModelAdmin):
  list_display=["product","firm","quantity","price_total","user","created"]
  readonly_fields=["price_total"]
+
+ def get_readonly_fields(self, request, obj=None):
+  if obj and obj.supplier_payments.exists():
+   return [field.name for field in self.model._meta.fields]
+  return super().get_readonly_fields(request, obj)
+
+ def has_delete_permission(self, request, obj=None):
+  if obj and obj.supplier_payments.exists():
+   return False
+  return super().has_delete_permission(request, obj)
 @admin.register(Sale)
 class SaleAdmin(admin.ModelAdmin):
  list_display=["product","quantity","price_total","user","created"]
