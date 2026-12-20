@@ -230,7 +230,17 @@
     if(!items.length){const row=document.createElement("tr");const cell=document.createElement("td");cell.colSpan=6;cell.className="muted";cell.textContent="Henüz tedarikçi ödemesi yok.";row.append(cell);body.append(row);return;}
     items.slice(0,12).forEach(item=>{const row=document.createElement("tr");[item.firm_name,"#"+item.purchase+" · "+item.product_name,money(item.amount),item.method_label,item.reference||"—",new Date(item.created).toLocaleDateString("tr-TR")].forEach(value=>{const cell=document.createElement("td");cell.textContent=value;row.append(cell);});body.append(row);});
   }
-  async function loadSupplierSection(){await Promise.all([loadSupplierFinance(),loadSupplierPayments()]);}
+  async function loadSupplierSection(){
+    try{
+      await Promise.all([loadSupplierFinance(),loadSupplierPayments()]);
+      $("supplierPaymentForm").querySelectorAll("input,select,button").forEach(control=>control.disabled=false);
+    }catch(error){
+      $("supplierBalanceList").textContent="Tedarikçi finans bilgileri için InventoryManager yetkisi gerekir.";
+      const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=6;cell.className="muted";cell.textContent="Bu bölümü görüntüleme yetkiniz bulunmuyor.";row.append(cell);$("supplierPaymentRows").replaceChildren(row);
+      $("supplierPaymentForm").querySelectorAll("input,select,button").forEach(control=>control.disabled=true);
+      formMessage("supplierPaymentMessage","Bu bölüm yalnızca InventoryManager yetkisine açıktır.",true);
+    }
+  }
   async function loadInvoices() {
     const response=await api("/api/invoices/");
     const data=await response.json();
