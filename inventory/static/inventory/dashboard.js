@@ -126,6 +126,77 @@
   }
 
 
+
+  let barcodeStream = null;
+  let barcodeDetector = null;
+  let scannerFrame = null;
+  let scannerBusy = false;
+
+  async function stopBarcodeScanner(){
+    if(scannerFrame!==null){cancelAnimationFrame(scannerFrame);scannerFrame=null;}
+    if(barcodeStream){barcodeStream.getTracks().forEach(track=>track.stop());barcodeStream=null;}
+    const video=$("barcodeVideo");
+    if(video){video.pause();video.srcObject=null;}
+    $("barcodeScanner").classList.add("hidden");
+    scannerBusy=false;
+  }
+
+  async function scanBarcodeFrame(){
+    if(!barcodeStream || scannerBusy)return;
+    const video=$("barcodeVideo");
+    if(video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA){
+      try{
+        const codes=await barcodeDetector.detect(video);
+        if(codes.length){
+          const value=(codes.find(code=>code.rawValue)?.rawValue||"").trim();
+          if(value){
+            scannerBusy=true;
+            $("productSearch").value=value;
+            $("productSearch").dispatchEvent(new Event("input",{bubbles:true}));
+            $("scannerStatus").textContent="Okundu: "+value+" · Ürün listesi filtreleniyor…";
+            await stopBarcodeScanner();
+            return;
+          }
+        }
+      }catch(error){
+        $("scannerStatus").textContent="Okuma sırasında hata: "+error.message;
+      }
+    }
+    if(barcodeStream)scannerFrame=requestAnimationFrame(scanBarcodeFrame);
+  }
+
+  async function startBarcodeScanner(){
+    if(!("mediaDevices" in navigator) || !navigator.mediaDevices.getUserMedia){
+      $("scannerStatus").textContent="Kamera erişimi için HTTPS veya localhost bağlantısı gereklidir.";
+      $("barcodeScanner").classList.remove("hidden");
+      return;
+    }
+    if(!("BarcodeDetector" in window)){
+      $("scannerStatus").textContent="Bu tarayıcı yerel barkod algılamayı desteklemiyor. USB barkod okuyucu veya barkod numarasıyla aramayı kullanın.";
+      $("barcodeScanner").classList.remove("hidden");
+      return;
+    }
+    try{
+      const supported=await BarcodeDetector.getSupportedFormats();
+      const formats=["qr_code","code_128","code_39","code_93","ean_13","ean_8","upc_a","upc_e","itf","codabar"];
+      const usable=formats.filter(format=>supported.includes(format));
+      if(!usable.length)throw new Error("Tarayıcı desteklenen bir barkod biçimi sunmuyor.");
+      barcodeDetector=new BarcodeDetector({formats:usable});
+      $("barcodeScanner").classList.remove("hidden");
+      $("scannerStatus").textContent="Kamera izni bekleniyor…";
+      barcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      const video=$("barcodeVideo");
+      video.srcObject=barcodeStream;
+      await video.play();
+      $("scannerStatus").textContent="Barkod veya QR kodu kameranın önünde tutun.";
+      scanBarcodeFrame();
+    }catch(error){
+      await stopBarcodeScanner();
+      $("barcodeScanner").classList.remove("hidden");
+      $("scannerStatus").textContent=error.name==="NotAllowedError"?"Kamera izni verilmedi. Tarayıcı ayarlarından kamera iznini açın.":error.message;
+    }
+  }
+
   async function downloadProductLabel(id,kind,barcode){
     try{
       const response=await api("/api/products/"+id+"/"+kind+"/");
@@ -436,6 +507,9 @@
   $("prevPage").addEventListener("click",()=>{if($("prevPage").dataset.url)loadProducts($("prevPage").dataset.url);});
   $("nextPage").addEventListener("click",()=>{if($("nextPage").dataset.url)loadProducts($("nextPage").dataset.url);});
   $("productSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadProducts("/api/products/?search="+encodeURIComponent($("productSearch").value)),300);});
+  $("cameraScanBtn").addEventListener("click",startBarcodeScanner);
+  $("stopCameraBtn").addEventListener("click",stopBarcodeScanner);
+  window.addEventListener("pagehide",stopBarcodeScanner);
   $("exportBtn").addEventListener("click",async()=>{
     try{const response=await api("/api/reports/stock.csv/");const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="stock-report.csv";a.click();URL.revokeObjectURL(url);}
     catch(error){$("pageError").textContent=error.message;$("pageError").classList.remove("hidden");}
