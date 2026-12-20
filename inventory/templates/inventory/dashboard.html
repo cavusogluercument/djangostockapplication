@@ -78,6 +78,30 @@
             </form>
           </article>
         </section>
+
+        <section id="supplierFinance" class="supplier-finance-layout">
+          <article class="panel finance-panel supplier-payment-panel">
+            <div class="panel-heading"><div><h3>Tedarikçi Ödemesi</h3><p>Alış faturası için kısmi veya tam ödeme kaydedin.</p></div></div>
+            <form id="supplierPaymentForm" class="operation-form">
+              <label>Alış / tedarikçi<select id="supplierPaymentPurchase" required><option value="">Alış kaydı seçin</option></select></label>
+              <div class="form-row">
+                <label>Ödeme tutarı (₺)<input id="supplierPaymentAmount" type="number" min="0.01" step="0.01" required></label>
+                <label>Ödeme yöntemi<select id="supplierPaymentMethod"><option value="bank_transfer">Havale / EFT</option><option value="cash">Nakit</option><option value="card">Kredi kartı</option><option value="other">Diğer</option></select></label>
+              </div>
+              <label>Referans / dekont no<input id="supplierPaymentReference" maxlength="120" placeholder="İşlem veya dekont numarası"></label>
+              <button class="btn btn-primary" type="submit">Tedarikçi Ödemesini Kaydet</button>
+              <div id="supplierPaymentMessage" class="form-message" role="status"></div>
+            </form>
+          </article>
+          <article class="panel finance-panel supplier-balances-panel">
+            <div class="panel-heading"><div><h3>Tedarikçi Cari Bakiyeleri</h3><p>Toplam alış, ödenen tutar ve kalan borç.</p></div><button id="supplierFinanceRefresh" class="btn btn-light btn-small">↻ Yenile</button></div>
+            <div id="supplierBalanceList" class="supplier-balance-list"><div class="muted">Tedarikçi hesapları yükleniyor…</div></div>
+          </article>
+        </section>
+        <article class="panel expense-history-panel supplier-payment-history">
+          <div class="panel-heading"><div><h3>Son Tedarikçi Ödemeleri</h3><p>Kaydedilen ödeme hareketleri.</p></div></div>
+          <div class="table-scroll"><table><thead><tr><th>TEDARİKÇİ</th><th>ÜRÜN / ALIŞ</th><th>TUTAR</th><th>YÖNTEM</th><th>REFERANS</th><th>TARİH</th></tr></thead><tbody id="supplierPaymentRows"><tr><td colspan="6" class="muted">Ödemeler yükleniyor…</td></tr></tbody></table></div>
+        </article>
         <article id="masterData" class="panel master-data-panel">
           <div class="panel-heading"><div><h3>Tanım Yönetimi</h3><p>Kategori, marka ve tedarikçi kayıtlarını yönetin.</p></div></div>
           <div class="master-forms">
