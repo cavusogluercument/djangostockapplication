@@ -4,7 +4,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn,Expense,SupplierPayment
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn,Expense,SupplierPayment,Warehouse,WarehouseStock,StockTransfer
 class InventoryTests(TestCase):
  def setUp(self):
   self.user=get_user_model().objects.create_user(username="tester",password="Strong-test-pass-123")
@@ -413,3 +413,68 @@ class SupplierFinanceTests(TestCase):
   self.assertEqual(payment.status_code,403)
   balance=self.client.get("/api/supplier-balances/")
   self.assertEqual(balance.status_code,403)
+
+
+class WarehouseManagementTests(TestCase):
+ def setUp(self):
+  self.manager=get_user_model().objects.create_user(username="warehouse-manager",password="Strong-test-pass-123")
+  self.manager.groups.add(Group.objects.create(name="InventoryManager"))
+  self.category=Category.objects.create(name="Warehouse category")
+  self.brand=Brand.objects.create(name="Warehouse brand")
+  self.firm=Firm.objects.create(name="Warehouse supplier")
+  self.product=Product.objects.create(name="Warehouse product",category=self.category,brand=self.brand)
+  self.client=APIClient()
+  self.client.force_authenticate(self.manager)
+  self.main=Warehouse.objects.get(code="MERKEZ")
+
+ def test_purchase_transfer_sale_and_return_keep_location_and_total_stock_in_sync(self):
+  second=self.client.post("/api/warehouses/",{"name":"İkinci Depo","code":"DEPO-2","address":"Ankara"},format="json")
+  self.assertEqual(second.status_code,201,second.data)
+  second_id=second.data["id"]
+  purchase=self.client.post("/api/purchases/",{
+   "firm":self.firm.pk,"product":self.product.pk,"quantity":10,"price":"20.00","warehouse":self.main.pk
+  },format="json")
+  self.assertEqual(purchase.status_code,201,purchase.data)
+  transfer=self.client.post("/api/stock-transfers/",{
+   "source_warehouse":self.main.pk,"destination_warehouse":second_id,
+   "product":self.product.pk,"quantity":4,"note":"Depolar arası sevkiyat"
+  },format="json")
+  self.assertEqual(transfer.status_code,201,transfer.data)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,10)
+  self.assertEqual(WarehouseStock.objects.get(warehouse=self.main,product=self.product).quantity,6)
+  sale=self.client.post("/api/sales/",{
+   "product":self.product.pk,"quantity":2,"price":"35.00","warehouse":second_id
+  },format="json")
+  self.assertEqual(sale.status_code,201,sale.data)
+  self.assertEqual(sale.data["warehouse_name"],"İkinci Depo")
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,8)
+  self.assertEqual(WarehouseStock.objects.get(warehouse_id=second_id,product=self.product).quantity,2)
+  returned=self.client.post("/api/returns/",{"sale_id":sale.data["id"],"quantity":1,"reason":"Test iadesi"},format="json")
+  self.assertEqual(returned.status_code,201,returned.data)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,9)
+  self.assertEqual(WarehouseStock.objects.get(warehouse_id=second_id,product=self.product).quantity,3)
+
+ def test_transfer_rejects_same_warehouse_and_insufficient_stock(self):
+  second=Warehouse.objects.create(name="Üçüncü Depo",code="DEPO-3")
+  response=self.client.post("/api/stock-transfers/",{
+   "source_warehouse":self.main.pk,"destination_warehouse":second.pk,
+   "product":self.product.pk,"quantity":1
+  },format="json")
+  self.assertEqual(response.status_code,400)
+  same=self.client.post("/api/stock-transfers/",{
+   "source_warehouse":self.main.pk,"destination_warehouse":self.main.pk,
+   "product":self.product.pk,"quantity":1
+  },format="json")
+  self.assertEqual(same.status_code,400)
+
+ def test_warehouse_staff_can_transfer_but_cannot_create_warehouse(self):
+  staff=get_user_model().objects.create_user(username="warehouse-operator",password="Strong-test-pass-123")
+  staff.groups.add(Group.objects.create(name="WarehouseStaff"))
+  second=Warehouse.objects.create(name="Dördüncü Depo",code="DEPO-4")
+  self.client.force_authenticate(staff)
+  create=self.client.post("/api/warehouses/",{"name":"Yetkisiz Depo","code":"NOPE"},format="json")
+  self.assertEqual(create.status_code,403)
+  self.assertEqual(self.client.get("/api/warehouse-stocks/").status_code,200)
