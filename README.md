@@ -552,3 +552,13 @@ Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `do
 - Ürün envanteri arama kutusu ürün adı yanında barkod numarasıyla da arama yapar. USB barkod okuyucuların klavye girişi olarak gönderdiği değerler bu alanda kullanılabilir.
 - Ürün tablosundan barkod ve QR etiketleri ayrı ayrı indirilebilir.
 - `0009_product_barcode` migration'ı mevcut ürünlere benzersiz barkod atar.
+
+
+## Kamera ile barkod ve QR okutma
+
+Ürün envanteri bölümündeki **Kamera ile Oku** düğmesi, tarayıcının yerel `BarcodeDetector` API'sini ve `getUserMedia` kamera erişimini kullanır. Desteklenen barkod biçimleri tarayıcıdan çalışma anında alınır. Okunan değer ürün arama alanına aktarılır ve ürün listesi filtrelenir.
+
+- Kamera erişimi için güvenli bağlam gerekir: HTTPS veya localhost.
+- Kamera izni kullanıcı tarafından verilmelidir.
+- Tarayıcı `BarcodeDetector` API'sini desteklemiyorsa USB barkod okuyucu veya manuel barkod araması kullanılabilir.
+- Kamera akışı tarama kapatıldığında ve sayfadan ayrılırken durdurulur.
