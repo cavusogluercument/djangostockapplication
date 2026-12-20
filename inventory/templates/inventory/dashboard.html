@@ -131,6 +131,10 @@
         </article>
         <article class="panel warehouse-transfer-history">
           <div class="panel-heading"><div><h3>Son Stok Transferleri</h3><p>Depolar arası hareket geçmişi.</p></div></div>
+          <div id="barcodeScanner" class="barcode-scanner hidden" aria-live="polite">
+            <div class="scanner-topline"><div><strong>Kamera ile barkod / QR okutma</strong><p id="scannerStatus">Kamera hazırlanıyor…</p></div><button id="stopCameraBtn" type="button" class="btn btn-light btn-small">Kamerayı Kapat</button></div>
+            <video id="barcodeVideo" playsinline muted></video>
+          </div>
           <div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>KAYNAK</th><th>HEDEF</th><th>ADET</th><th>TARİH</th></tr></thead><tbody id="warehouseTransferRows"><tr><td colspan="5" class="muted">Transfer geçmişi yükleniyor…</td></tr></tbody></table></div>
         </article>
         <article id="masterData" class="panel master-data-panel">
@@ -258,7 +262,7 @@
           <div class="table-scroll"><table><thead><tr><th>AÇIKLAMA</th><th>KATEGORİ</th><th>FİRMA / ALICI</th><th>TUTAR</th><th>TARİH</th><th>ÖDEME</th></tr></thead><tbody id="expenseRows"><tr><td colspan="6" class="muted">Giderler yükleniyor…</td></tr></tbody></table></div>
         </article>
         <article id="products" class="panel products-panel">
-          <div class="panel-heading"><div><h3>Ürün Envanteri</h3><p>Sonuçlar ürün API'sinden alınır.</p></div><div class="product-actions"><input id="productSearch" placeholder="Ürün ara veya barkod okut…" aria-label="Ürün veya barkod ara"><button id="exportBtn" class="btn btn-light">↓ CSV İndir</button></div></div>
+          <div class="panel-heading"><div><h3>Ürün Envanteri</h3><p>Sonuçlar ürün API'sinden alınır.</p></div><div class="product-actions"><input id="productSearch" placeholder="Ürün ara veya barkod okut…" aria-label="Ürün veya barkod ara"><button id="cameraScanBtn" class="btn btn-light" type="button">▣ Kamera ile Oku</button><button id="exportBtn" class="btn btn-light">↓ CSV İndir</button></div></div>
           <div class="table-scroll"><table><thead><tr><th>ÜRÜN</th><th>KATEGORİ</th><th>MARKA</th><th>BARKOD</th><th>STOK</th><th>DURUM</th><th>İŞLEM</th></tr></thead><tbody id="productRows"><tr><td colspan="7" class="muted">Veriler yükleniyor…</td></tr></tbody></table></div>
           <div class="table-footer"><span id="productCount">—</span><div><button id="prevPage" class="btn btn-light btn-small" disabled>Önceki</button><button id="nextPage" class="btn btn-light btn-small" disabled>Sonraki</button></div></div>
         </article>
