@@ -457,6 +457,17 @@ class WarehouseManagementTests(TestCase):
   self.assertEqual(self.product.stock,9)
   self.assertEqual(WarehouseStock.objects.get(warehouse_id=second_id,product=self.product).quantity,3)
 
+
+ def test_receiving_into_new_warehouse_does_not_duplicate_existing_default_stock(self):
+  second=Warehouse.objects.create(name="Ankara Depo",code="ANK-01")
+  self.client.post("/api/purchases/",{"firm":self.firm.pk,"product":self.product.pk,"quantity":5,"price":"10.00","warehouse":self.main.pk},format="json")
+  response=self.client.post("/api/purchases/",{"firm":self.firm.pk,"product":self.product.pk,"quantity":2,"price":"10.00","warehouse":second.pk},format="json")
+  self.assertEqual(response.status_code,201,response.data)
+  self.product.refresh_from_db()
+  self.assertEqual(self.product.stock,7)
+  self.assertEqual(WarehouseStock.objects.get(warehouse=self.main,product=self.product).quantity,5)
+  self.assertEqual(WarehouseStock.objects.get(warehouse=second,product=self.product).quantity,2)
+
  def test_transfer_rejects_same_warehouse_and_insufficient_stock(self):
   second=Warehouse.objects.create(name="Üçüncü Depo",code="DEPO-3")
   response=self.client.post("/api/stock-transfers/",{
