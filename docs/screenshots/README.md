@@ -37,3 +37,7 @@
 ## Analiz ve Raporlama
 
 ![Analiz ve Raporlama](09-analiz-raporlama.svg)
+
+## Barkod ve QR Yönetimi
+
+![Barkod ve QR Yönetimi](10-barkod-qr.svg)
