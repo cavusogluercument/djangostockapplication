@@ -3,6 +3,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Sum
+import uuid
 
 class Stamp(models.Model):
  created=models.DateTimeField(auto_now_add=True)
@@ -34,10 +35,15 @@ class Product(Stamp):
  name=models.CharField(max_length=180)
  category=models.ForeignKey(Category,related_name="products",on_delete=models.PROTECT)
  brand=models.ForeignKey(Brand,related_name="products",on_delete=models.PROTECT)
+ barcode=models.CharField(max_length=32,unique=True,blank=True)
  stock=models.PositiveIntegerField(default=0,editable=False)
  class Meta:
   ordering=["name"]
   constraints=[models.UniqueConstraint(fields=["name","brand"],name="unique_product_name_per_brand")]
+ def save(self,*args,**kwargs):
+  if not self.barcode:
+   self.barcode="SP"+uuid.uuid4().hex[:12].upper()
+  super().save(*args,**kwargs)
  def __str__(self): return f"{self.name} ({self.brand})"
 
 
