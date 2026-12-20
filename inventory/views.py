@@ -2,7 +2,7 @@ from django.db import transaction
 from rest_framework import viewsets
 from .permissions import InventoryRolePermission
 from rest_framework.exceptions import ValidationError
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Invoice,InvoiceLine,Expense
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Invoice,InvoiceLine,Expense,Warehouse,WarehouseStock,StockTransfer,SupplierPayment
 from .serializers import BrandSerializer,CategorySerializer,CategoryProductsSerializer,FirmSerializer,ProductSerializer,PurchaseSerializer,SaleSerializer,CustomerSerializer,PaymentSerializer,SalesReturnSerializer,ExpenseSerializer
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -182,7 +182,7 @@ from django.utils import timezone
 from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.viewsets import GenericViewSet
-from .serializers import InvoiceSerializer, SupplierPaymentSerializer, WarehouseSerializer, WarehouseStockSerializer, StockTransferSerializer
+from .serializers import InvoiceSerializer, SupplierPaymentSerializer, WarehouseSerializer, WarehouseStockSerializer, StockTransferSerializer, WarehouseSerializer, WarehouseStockSerializer, StockTransferSerializer
 
 
 class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, GenericViewSet):
