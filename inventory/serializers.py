@@ -28,7 +28,7 @@ class ProductSerializer(serializers.ModelSerializer):
  brand_name=serializers.CharField(source="brand.name",read_only=True)
  class Meta:
   model=Product
-  fields=["id","name","category","category_name","brand","brand_name","stock","created","updated"]
+  fields=["id","name","category","category_name","brand","brand_name","barcode","stock","created","updated"]
   read_only_fields=["stock","created","updated"]
 
 class CategoryProductsSerializer(CategorySerializer):
