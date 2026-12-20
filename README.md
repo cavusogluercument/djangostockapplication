@@ -494,3 +494,15 @@ Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv ente
 - Satış anındaki birim maliyet, o ana kadar kaydedilmiş alışların ağırlıklı ortalaması olarak satış kaydına sabitlenir. Eski satışların maliyeti migration sırasında mevcut alış kayıtlarından tahmini olarak doldurulur.
 - Alış kaydı olmayan ürünlerde maliyet `0.00` olarak saklanır; bu satışlar için raporlanan brüt kâr gerçeği olduğundan yüksek olabilir. Satış öncesi alış maliyetini kaydetmek gerekir.
 - Dönem kârı, tahsilat değildir: tahsilatlar ayrı nakit göstergesi olarak raporlanır. Vergi, amortisman, finansman gideri ve stok değerleme düzeltmeleri bu basit faaliyet sonucu hesabına dahil değildir.
+
+
+## Tedarikçi cari hesapları ve satın alma ödemeleri
+
+- `POST /api/supplier-payments/`, `GET /api/supplier-payments/`: alış kaydına bağlı tedarikçi ödeme hareketleri.
+- `GET /api/supplier-balances/`: tedarikçi bazında toplam alış, ödenen ve kalan borç; alış bazında alt hareketler.
+- Ödeme yöntemleri nakit, havale/EFT, kredi kartı ve diğer olarak kaydedilir.
+- Ödeme tutarı ilgili alış kaydının kalan borcunu aşamaz.
+- Ödeme hareketi bulunan alış kaydı değiştirilemez veya silinemez.
+- Tedarikçi finans uç noktaları yalnızca `InventoryManager` veya yönetici kullanıcılar tarafından kullanılabilir.
+- Finansal raporda tedarikçilere toplam açık borç `supplier_payables` alanında ayrıca gösterilir.
+- Tedarikçi ödeme hareketleri API ve Django Admin üzerinden silinemez; hatalı kayıtlar için kontrollü ters kayıt süreci sonraki geliştirme aşamasıdır.
