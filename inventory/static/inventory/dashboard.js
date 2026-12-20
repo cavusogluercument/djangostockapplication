@@ -193,7 +193,7 @@
     if($("endDate").value)params.set("end_date",$("endDate").value);
     const response=await api("/api/reports/financial/?"+params.toString());
     const data=await response.json();
-    const fields={reportGrossSales:data.gross_sales,reportReturns:data.sales_returns,reportNetRevenue:data.net_revenue,reportCogs:data.net_cost_of_goods_sold,reportGrossProfit:data.gross_profit,reportExpenses:data.operating_expenses,reportOperatingProfit:data.operating_profit,reportCollections:data.cash_collected,reportReceivable:data.accounts_receivable};
+    const fields={reportGrossSales:data.gross_sales,reportReturns:data.sales_returns,reportNetRevenue:data.net_revenue,reportCogs:data.net_cost_of_goods_sold,reportGrossProfit:data.gross_profit,reportExpenses:data.operating_expenses,reportOperatingProfit:data.operating_profit,reportCollections:data.cash_collected,reportReceivable:data.accounts_receivable,reportSupplierPayables:data.supplier_payables};
     Object.entries(fields).forEach(([id,value])=>$(id).textContent=money(value));
     const breakdown=$("expenseBreakdown");breakdown.replaceChildren();
     if(!data.expenses_by_category.length){breakdown.textContent="Bu tarih aralığında gider kaydı yok.";breakdown.className="muted";}
