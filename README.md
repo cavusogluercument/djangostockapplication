@@ -538,5 +538,6 @@ Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `do
 | Fatura Yönetimi | [Önizleme](docs/screenshots/07-fatura-yonetimi.svg) |
 | Gider Yönetimi | [Önizleme](docs/screenshots/08-gider-yonetimi.svg) |
 | Analiz ve Raporlama | [Önizleme](docs/screenshots/09-analiz-raporlama.svg) |
+| Barkod ve QR Yönetimi | [Önizleme](docs/screenshots/10-barkod-qr.svg) |
 
 **Görsel doğruluk notu:** Bu dosyalar uygulamanın modül yapısını göstermek için hazırlanmış örnek arayüz taslaklarıdır; canlı veritabanından alınmış gerçek ekran yakalamaları değildir. İçlerindeki örnek veriler temsili amaçlıdır.
