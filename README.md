@@ -563,3 +563,5 @@ Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `do
 - Kamera izni kullanıcı tarafından verilmelidir.
 - Tarayıcı `BarcodeDetector` API'sini desteklemiyorsa USB barkod okuyucu veya manuel barkod araması kullanılabilir.
 - Kamera akışı tarama kapatıldığında ve sayfadan ayrılırken durdurulur.
+
+- Ürün tablosundaki **Yazdır** işlemi, 50 × 30 mm termal etiket ölçüsünde barkod ve QR etiketlerini ayrı etiketler olarak yazdırma penceresinde hazırlar. Yazdırma penceresinde seçilen yazıcı ve kağıt ayarlarını kontrol edin.
