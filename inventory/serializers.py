@@ -57,7 +57,7 @@ class PurchaseSerializer(StockSerializer):
  def create(self,data):
   p=Product.objects.select_for_update().get(pk=data["product"].pk)
   warehouse=data.pop("warehouse",None) or Warehouse.objects.get_or_create(name="Merkez Depo",defaults={"code":"MERKEZ"})[0]
-  stock,_=WarehouseStock.objects.select_for_update().get_or_create(warehouse=warehouse,product=p,defaults={"quantity":p.stock})
+  stock,_=WarehouseStock.objects.select_for_update().get_or_create(warehouse=warehouse,product=p,defaults={"quantity":p.stock if warehouse.name=="Merkez Depo" else 0})
   obj=Purchase.objects.create(user=self.context["request"].user,warehouse=warehouse,**data)
   stock.quantity+=obj.quantity;stock.save(update_fields=["quantity","updated"])
   p.stock+=obj.quantity;p.save(update_fields=["stock","updated"])
