@@ -177,7 +177,7 @@ from django.utils import timezone
 from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.viewsets import GenericViewSet
-from .serializers import InvoiceSerializer
+from .serializers import InvoiceSerializer, SupplierPaymentSerializer
 
 
 class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, GenericViewSet):
@@ -377,6 +377,9 @@ class FinancialReportView(APIView):
         operating_profit = gross_profit - expense_total
         collections = payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         purchase_total = purchases.aggregate(total=Sum("price_total"))["total"] or Decimal("0.00")
+        supplier_purchase_total = Purchase.objects.aggregate(total=Sum("price_total"))["total"] or Decimal("0.00")
+        supplier_paid_total = SupplierPayment.objects.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        supplier_payables = supplier_purchase_total - supplier_paid_total
 
         invoice_total = sum((invoice.lines.aggregate(total=Sum("line_total"))["total"] or Decimal("0.00") for invoice in invoices), Decimal("0.00"))
         paid_total = Payment.objects.filter(invoice__status=Invoice.Status.ISSUED).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
@@ -406,6 +409,7 @@ class FinancialReportView(APIView):
             "operating_profit": operating_profit,
             "cash_collected": collections,
             "purchase_total": purchase_total,
+            "supplier_payables": supplier_payables,
             "accounts_receivable": accounts_receivable,
             "expenses_by_category": expense_breakdown,
         })
@@ -420,21 +424,6 @@ class SupplierFinancePermission(BasePermission):
     def has_permission(self, request, view):
         user = request.user
         return bool(user.is_authenticated and (user.is_staff or user.is_superuser or user.groups.filter(name="InventoryManager").exists()))
-
-
-class SupplierPaymentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = SupplierPayment
-        fields = ["id", "purchase", "amount", "reference", "paid_by", "created"]
-        read_only_fields = ["paid_by", "created"]
-
-    @transaction.atomic
-    def create(self, validated_data):
-        purchase = Purchase.objects.select_for_update().get(pk=validated_data["purchase"].pk)
-        paid = purchase.supplier_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
-        if validated_data["amount"] > purchase.price_total - paid:
-            raise serializers.ValidationError({"amount": "Ödeme kalan borcu aşamaz."})
-        return SupplierPayment.objects.create(paid_by=self.context["request"].user, **validated_data)
 
 
 class SupplierPaymentViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, GenericViewSet):
@@ -452,5 +441,14 @@ class SupplierBalanceView(APIView):
         for firm in Firm.objects.order_by("name"):
             purchased = firm.purchases.aggregate(total=Sum("price_total"))["total"] or Decimal("0")
             paid = SupplierPayment.objects.filter(purchase__firm=firm).aggregate(total=Sum("amount"))["total"] or Decimal("0")
-            rows.append({"firm": firm.pk, "name": firm.name, "purchased": purchased, "paid": paid, "balance": purchased-paid})
+            purchase_rows = []
+            for purchase in firm.purchases.select_related("product").order_by("-created"):
+                purchase_paid = purchase.supplier_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+                purchase_rows.append({
+                    "purchase": purchase.pk, "product": purchase.product.name,
+                    "date": purchase.created.date(), "total": purchase.price_total,
+                    "paid": purchase_paid, "balance": purchase.price_total-purchase_paid,
+                })
+            rows.append({"firm": firm.pk, "name": firm.name, "purchased": purchased,
+                         "paid": paid, "balance": purchased-paid, "purchases": purchase_rows})
         return Response(rows)
