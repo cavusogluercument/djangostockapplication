@@ -58,6 +58,9 @@ class PurchaseViewSet(viewsets.ModelViewSet):
   from .models import Product
   p=Product.objects.select_for_update().get(pk=obj.product_id)
   if p.stock<obj.quantity: raise ValidationError("Bu alış silinemez; stok miktarı artık yeterli değil.")
+  stock=WarehouseStock.objects.select_for_update().filter(warehouse=obj.warehouse,product=p).first()
+  if stock is None or stock.quantity<obj.quantity: raise ValidationError("Bu alış silinemez; depo stok miktarı yeterli değil.")
+  stock.quantity-=obj.quantity;stock.save(update_fields=["quantity","updated"])
   p.stock-=obj.quantity
   p.save(update_fields=["stock","updated"])
   obj.delete()
@@ -80,6 +83,8 @@ class SaleViewSet(viewsets.ModelViewSet):
   if InvoiceLine.objects.filter(sale=obj).exists() or SalesReturn.objects.filter(sale=obj).exists():
    raise ValidationError("Faturalanmış veya iade hareketi bulunan satış silinemez.")
   p=Product.objects.select_for_update().get(pk=obj.product_id)
+  stock,_=WarehouseStock.objects.select_for_update().get_or_create(warehouse=obj.warehouse,product=p,defaults={"quantity":0})
+  stock.quantity+=obj.quantity;stock.save(update_fields=["quantity","updated"])
   p.stock+=obj.quantity
   p.save(update_fields=["stock","updated"])
   obj.delete()
@@ -177,7 +182,7 @@ from django.utils import timezone
 from rest_framework import mixins
 from rest_framework.decorators import action
 from rest_framework.viewsets import GenericViewSet
-from .serializers import InvoiceSerializer, SupplierPaymentSerializer
+from .serializers import InvoiceSerializer, SupplierPaymentSerializer, WarehouseSerializer, WarehouseStockSerializer, StockTransferSerializer
 
 
 class InvoiceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, GenericViewSet):
@@ -452,3 +457,27 @@ class SupplierBalanceView(APIView):
             rows.append({"firm": firm.pk, "name": firm.name, "purchased": purchased,
                          "paid": paid, "balance": purchased-paid, "purchases": purchase_rows})
         return Response(rows)
+
+
+class WarehouseViewSet(viewsets.ModelViewSet):
+ queryset=Warehouse.objects.all()
+ serializer_class=WarehouseSerializer
+ permission_classes=[InventoryRolePermission]
+ search_fields=["name","code"]
+ filterset_fields=["is_active"]
+ ordering_fields=["name","created"]
+
+class WarehouseStockViewSet(viewsets.ReadOnlyModelViewSet):
+ queryset=WarehouseStock.objects.select_related("warehouse","product","product__category","product__brand")
+ serializer_class=WarehouseStockSerializer
+ permission_classes=[InventoryRolePermission]
+ filterset_fields=["warehouse","product"]
+ search_fields=["product__name","warehouse__name"]
+ ordering_fields=["quantity","updated"]
+
+class StockTransferViewSet(mixins.ListModelMixin,mixins.CreateModelMixin,GenericViewSet):
+ queryset=StockTransfer.objects.select_related("source_warehouse","destination_warehouse","product","transferred_by")
+ serializer_class=StockTransferSerializer
+ permission_classes=[InventoryRolePermission]
+ filterset_fields=["source_warehouse","destination_warehouse","product"]
+ ordering_fields=["created"]
