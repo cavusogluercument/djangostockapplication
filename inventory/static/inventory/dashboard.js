@@ -115,7 +115,7 @@
       [product.name,product.category_name,product.brand_name].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
       const barcode=document.createElement("td");barcode.className="barcode-cell";barcode.textContent=product.barcode||"—";tr.append(barcode);
       const stock=document.createElement("td");stock.textContent=number(product.stock);tr.append(stock);
-      const status=document.createElement("td"),badge=document.createElement("span");badge.className="stock-badge "+(product.stock<=5?"stock-low":"stock-ok");badge.textContent=product.stock<=5?"Düşük stok":"Normal";status.append(badge);tr.append(status);const actions=document.createElement("td");const edit=document.createElement("button");edit.className="table-action";edit.textContent="Düzenle";edit.addEventListener("click",()=>editProductName(product.id,product.name));const barcodeBtn=document.createElement("button");barcodeBtn.className="table-action";barcodeBtn.textContent="Barkod";barcodeBtn.addEventListener("click",()=>downloadProductLabel(product.id,"barcode",product.barcode));const qrBtn=document.createElement("button");qrBtn.className="table-action";qrBtn.textContent="QR";qrBtn.addEventListener("click",()=>downloadProductLabel(product.id,"qr",product.barcode));const del=document.createElement("button");del.className="table-action danger";del.textContent="Sil";del.addEventListener("click",()=>deleteProduct(product.id,product.name));actions.append(edit,barcodeBtn,qrBtn,del);tr.append(actions);rows.append(tr);
+      const status=document.createElement("td"),badge=document.createElement("span");badge.className="stock-badge "+(product.stock<=5?"stock-low":"stock-ok");badge.textContent=product.stock<=5?"Düşük stok":"Normal";status.append(badge);tr.append(status);const actions=document.createElement("td");const edit=document.createElement("button");edit.className="table-action";edit.textContent="Düzenle";edit.addEventListener("click",()=>editProductName(product.id,product.name));const barcodeBtn=document.createElement("button");barcodeBtn.className="table-action";barcodeBtn.textContent="Barkod";barcodeBtn.addEventListener("click",()=>downloadProductLabel(product.id,"barcode",product.barcode));const qrBtn=document.createElement("button");qrBtn.className="table-action";qrBtn.textContent="QR";qrBtn.addEventListener("click",()=>downloadProductLabel(product.id,"qr",product.barcode));const printBtn=document.createElement("button");printBtn.className="table-action";printBtn.textContent="Yazdır";printBtn.addEventListener("click",()=>printProductLabels(product.id,product.name,product.barcode));const del=document.createElement("button");del.className="table-action danger";del.textContent="Sil";del.addEventListener("click",()=>deleteProduct(product.id,product.name));actions.append(edit,barcodeBtn,qrBtn,printBtn,del);tr.append(actions);rows.append(tr);
     });
     if(!data.results?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="muted";td.textContent="Ürün bulunamadı.";tr.append(td);rows.append(tr);}
     $("productCount").textContent=number(data.count||0)+" ürün";
@@ -194,6 +194,41 @@
       await stopBarcodeScanner();
       $("barcodeScanner").classList.remove("hidden");
       $("scannerStatus").textContent=error.name==="NotAllowedError"?"Kamera izni verilmedi. Tarayıcı ayarlarından kamera iznini açın.":error.message;
+    }
+  }
+
+
+  async function printProductLabels(id,name,barcode){
+    const printWindow=window.open("","_blank","width=620,height=760");
+    if(!printWindow){$("pageError").textContent="Yazdırma penceresi engellendi. Açılır pencere izni verin."; $("pageError").classList.remove("hidden");return;}
+    try{
+      const [barcodeResponse,qrResponse]=await Promise.all([
+        api("/api/products/"+id+"/barcode/"),api("/api/products/"+id+"/qr/")
+      ]);
+      const [barcodeBlob,qrBlob]=await Promise.all([barcodeResponse.blob(),qrResponse.blob()]);
+      const barcodeUrl=URL.createObjectURL(barcodeBlob),qrUrl=URL.createObjectURL(qrBlob);
+      const safeName=String(name).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+      printWindow.document.open();
+      printWindow.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Ürün Etiketleri</title><style>
+        @page{size:50mm 30mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#111}
+        .label{width:50mm;height:30mm;padding:1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;page-break-after:always}
+        .name{font-size:8pt;font-weight:700;max-width:47mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1mm}
+        .code{width:46mm;height:15mm;object-fit:contain}.value{font-family:monospace;font-size:7pt;letter-spacing:.4pt;margin-top:.5mm}
+        .qr{width:19mm;height:19mm;object-fit:contain}.qrname{font-size:7pt;margin-top:.5mm}
+        @media screen{body{background:#e9edf3;padding:15px}.label{background:white;margin:0 auto 14px;box-shadow:0 2px 12px #0002}}
+      </style></head><body>
+        <section class="label"><div class="name">${safeName}</div><img class="code" src="${barcodeUrl}"><div class="value">${barcode}</div></section>
+        <section class="label"><div class="name">${safeName}</div><img class="qr" src="${qrUrl}"><div class="value">${barcode}</div></section>
+      </body></html>`);
+      printWindow.document.close();
+      const images=[...printWindow.document.images];
+      await Promise.all(images.map(img=>img.decode().catch(()=>{})));
+      printWindow.focus();printWindow.print();
+      setTimeout(()=>{URL.revokeObjectURL(barcodeUrl);URL.revokeObjectURL(qrUrl);},5000);
+    }catch(error){
+      printWindow.close();
+      $("pageError").textContent="Etiket hazırlanamadı: "+error.message;
+      $("pageError").classList.remove("hidden");
     }
   }
 
