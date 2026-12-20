@@ -1,5 +1,12 @@
 from django.db import transaction
 from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from django.http import HttpResponse
+from reportlab.graphics import renderSVG
+from reportlab.graphics.barcode import createBarcodeDrawing
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 from .permissions import InventoryRolePermission
 from rest_framework.exceptions import ValidationError
 from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Payment,SalesReturn,Invoice,InvoiceLine,Expense,Warehouse,WarehouseStock,StockTransfer,SupplierPayment
@@ -35,9 +42,38 @@ class ProductViewSet(viewsets.ModelViewSet):
  queryset=Product.objects.select_related("category","brand")
  permission_classes=[InventoryRolePermission]
  serializer_class=ProductSerializer
- search_fields=["name"]
- filterset_fields=["category","brand"]
+ search_fields=["name","barcode"]
+ filterset_fields=["category","brand","barcode"]
  ordering_fields=["name","stock","created"]
+
+ @action(detail=False,methods=["get"],url_path="lookup")
+ def lookup(self,request):
+  barcode=request.query_params.get("barcode","").strip()
+  if not barcode:
+   return Response({"detail":"Barkod parametresi zorunludur."},status=400)
+  product=self.get_queryset().filter(barcode__iexact=barcode).first()
+  if product is None:
+   return Response({"detail":"Bu barkoda ait ürün bulunamadı."},status=404)
+  return Response(self.get_serializer(product).data)
+
+ @action(detail=True,methods=["get"],url_path="barcode")
+ def barcode_svg(self,request,pk=None):
+  product=self.get_object()
+  drawing=createBarcodeDrawing("Code128",value=product.barcode,barHeight=42,humanReadable=True)
+  response=HttpResponse(renderSVG.drawToString(drawing),content_type="image/svg+xml")
+  response["Content-Disposition"]=f'inline; filename="product-{product.pk}-barcode.svg"'
+  return response
+
+ @action(detail=True,methods=["get"],url_path="qr")
+ def qr_svg(self,request,pk=None):
+  product=self.get_object()
+  widget=QrCodeWidget(product.barcode)
+  bounds=widget.getBounds()
+  drawing=Drawing(bounds[2]-bounds[0],bounds[3]-bounds[1])
+  drawing.add(widget)
+  response=HttpResponse(renderSVG.drawToString(drawing),content_type="image/svg+xml")
+  response["Content-Disposition"]=f'inline; filename="product-{product.pk}-qr.svg"'
+  return response
 
 class PurchaseViewSet(viewsets.ModelViewSet):
  @transaction.atomic
