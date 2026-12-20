@@ -519,3 +519,24 @@ Bu modül işletme içi PDF satış belgesi üretir; GİB e-Fatura/e-Arşiv ente
 - Önceki ürün stokları `0008_warehouse_management` veri migration'ında Merkez Depo'ya aktarılır.
 - Merkez Depo ve stok/hareket kaydı bulunan depolar silinemez; kullanılmayan depolar pasif duruma alınabilir.
 - Depo tanımlama yalnızca `InventoryManager`; stok transferi `InventoryManager` ve `WarehouseStaff` rollerine açıktır.
+
+
+## Modül ekran görüntüleri
+
+Tüm ana modüller için 1200 × 760 boyutlarında SVG arayüz önizlemeleri `docs/screenshots/` klasörüne eklenmiştir.
+
+[**Tüm ekranları galeride görüntüle**](docs/screenshots/index.html)
+
+| Modül | Ekran |
+|---|---|
+| Genel Bakış | [Önizleme](docs/screenshots/01-genel-bakis.svg) |
+| Ürün Envanteri | [Önizleme](docs/screenshots/02-urun-envanteri.svg) |
+| Alış ve Satış İşlemleri | [Önizleme](docs/screenshots/03-stok-islemleri.svg) |
+| Tedarikçi Finans | [Önizleme](docs/screenshots/04-tedarikci-finans.svg) |
+| Depo Yönetimi | [Önizleme](docs/screenshots/05-depo-yonetimi.svg) |
+| Müşteri, Tahsilat ve İade | [Önizleme](docs/screenshots/06-musteri-tahsilat-iade.svg) |
+| Fatura Yönetimi | [Önizleme](docs/screenshots/07-fatura-yonetimi.svg) |
+| Gider Yönetimi | [Önizleme](docs/screenshots/08-gider-yonetimi.svg) |
+| Analiz ve Raporlama | [Önizleme](docs/screenshots/09-analiz-raporlama.svg) |
+
+**Görsel doğruluk notu:** Bu dosyalar uygulamanın modül yapısını göstermek için hazırlanmış örnek arayüz taslaklarıdır; canlı veritabanından alınmış gerçek ekran yakalamaları değildir. İçlerindeki örnek veriler temsili amaçlıdır.
