@@ -98,3 +98,32 @@ class SupplierPaymentAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+from .models import Warehouse, WarehouseStock, StockTransfer
+
+@admin.register(Warehouse)
+class WarehouseAdmin(admin.ModelAdmin):
+    list_display = ["name", "code", "is_active", "created"]
+    list_filter = ["is_active"]
+    search_fields = ["name", "code", "address"]
+
+@admin.register(WarehouseStock)
+class WarehouseStockAdmin(admin.ModelAdmin):
+    list_display = ["warehouse", "product", "quantity", "updated"]
+    list_filter = ["warehouse"]
+    search_fields = ["warehouse__name", "product__name"]
+    readonly_fields = ["warehouse", "product", "quantity", "created", "updated"]
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
+
+@admin.register(StockTransfer)
+class StockTransferAdmin(admin.ModelAdmin):
+    list_display = ["product", "source_warehouse", "destination_warehouse", "quantity", "transferred_by", "created"]
+    list_filter = ["source_warehouse", "destination_warehouse", "created"]
+    search_fields = ["product__name", "note"]
+    readonly_fields = ["source_warehouse", "destination_warehouse", "product", "quantity", "note", "transferred_by", "created", "updated"]
+    def has_add_permission(self, request): return False
+    def has_change_permission(self, request, obj=None): return False
+    def has_delete_permission(self, request, obj=None): return False
