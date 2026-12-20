@@ -4,7 +4,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
-from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn,Expense
+from .models import Brand,Category,Firm,Product,Purchase,Sale,Customer,Invoice,Payment,SalesReturn,Expense,SupplierPayment
 class InventoryTests(TestCase):
  def setUp(self):
   self.user=get_user_model().objects.create_user(username="tester",password="Strong-test-pass-123")
@@ -349,3 +349,64 @@ class FinancialReportingTests(TestCase):
    "expense_date":timezone.localdate().isoformat()
   },format="json")
   self.assertEqual(response.status_code,403)
+
+
+class SupplierFinanceTests(TestCase):
+ def setUp(self):
+  self.manager=get_user_model().objects.create_user(username="supplier-manager",password="Strong-test-pass-123")
+  self.manager.groups.add(Group.objects.create(name="InventoryManager"))
+  self.sales_user=get_user_model().objects.create_user(username="supplier-sales",password="Strong-test-pass-123")
+  self.sales_user.groups.add(Group.objects.create(name="SalesStaff"))
+  self.category=Category.objects.create(name="Supplier finance category")
+  self.brand=Brand.objects.create(name="Supplier finance brand")
+  self.firm=Firm.objects.create(name="Supplier finance firm")
+  self.product=Product.objects.create(name="Supplier finance product",category=self.category,brand=self.brand)
+  self.client=APIClient()
+  self.client.force_authenticate(self.manager)
+  purchase=self.client.post("/api/purchases/",{
+   "firm":self.firm.pk,"product":self.product.pk,"quantity":5,"price":"80.00"
+  },format="json")
+  self.assertEqual(purchase.status_code,201,purchase.data)
+  self.purchase_id=purchase.data["id"]
+
+ def test_partial_supplier_payment_and_balance(self):
+  response=self.client.post("/api/supplier-payments/",{
+   "purchase":self.purchase_id,"amount":"150.00","method":"bank_transfer","reference":"BANK-001"
+  },format="json")
+  self.assertEqual(response.status_code,201,response.data)
+  self.assertEqual(response.data["firm_name"],self.firm.name)
+  balance=self.client.get("/api/supplier-balances/")
+  self.assertEqual(balance.status_code,200,balance.data)
+  self.assertEqual(Decimal(balance.data[0]["purchased"]),Decimal("400.00"))
+  self.assertEqual(Decimal(balance.data[0]["paid"]),Decimal("150.00"))
+  self.assertEqual(Decimal(balance.data[0]["balance"]),Decimal("250.00"))
+  self.assertEqual(Decimal(balance.data[0]["purchases"][0]["balance"]),Decimal("250.00"))
+
+ def test_overpayment_and_duplicate_excess_are_rejected(self):
+  first=self.client.post("/api/supplier-payments/",{
+   "purchase":self.purchase_id,"amount":"350.00","method":"cash"
+  },format="json")
+  self.assertEqual(first.status_code,201,first.data)
+  second=self.client.post("/api/supplier-payments/",{
+   "purchase":self.purchase_id,"amount":"50.00","method":"card"
+  },format="json")
+  self.assertEqual(second.status_code,400,second.data)
+
+ def test_paid_purchase_cannot_be_updated_or_deleted(self):
+  payment=self.client.post("/api/supplier-payments/",{
+   "purchase":self.purchase_id,"amount":"10.00","method":"cash"
+  },format="json")
+  self.assertEqual(payment.status_code,201,payment.data)
+  update=self.client.patch(f"/api/purchases/{self.purchase_id}/",{"quantity":4},format="json")
+  self.assertEqual(update.status_code,400)
+  delete=self.client.delete(f"/api/purchases/{self.purchase_id}/")
+  self.assertEqual(delete.status_code,400)
+
+ def test_supplier_finance_is_manager_only(self):
+  self.client.force_authenticate(self.sales_user)
+  payment=self.client.post("/api/supplier-payments/",{
+   "purchase":self.purchase_id,"amount":"10.00","method":"cash"
+  },format="json")
+  self.assertEqual(payment.status_code,403)
+  balance=self.client.get("/api/supplier-balances/")
+  self.assertEqual(balance.status_code,403)
